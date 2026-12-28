@@ -34,3 +34,29 @@ describe('App', () => {
     expect(element.querySelector('.make-tonic')).toBeNull();
   });
 });
+
+describe('Diapasón', () => {
+  it('muestra el arpegio de Em sin mover la zona y marca lo que cambia con D', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [App],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+    const fixture = TestBed.createComponent(App);
+    const element = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const click = async (selector: string, text: string) => {
+      [...element.querySelectorAll<HTMLButtonElement>(selector)]
+        .find((button) => button.textContent?.includes(text))!
+        .click();
+      await fixture.whenStable();
+    };
+    await click('.degree', 'Em');
+    await click('.sets button', 'Arpegio');
+    expect(element.querySelectorAll('g.note')).toHaveLength(7);
+    await click('.leap', 'D');
+    await click('.sets button', 'Escala');
+    expect(element.querySelector('.summary')?.textContent).toContain('F pasa a F♯');
+    expect(element.querySelector('.position span')?.textContent).toBe('Trastes 7 a 11');
+  });
+});

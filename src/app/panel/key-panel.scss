@@ -103,6 +103,7 @@
 }
 
 .chord {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 1rem;
 }
@@ -218,4 +219,22 @@
   font-size: 0.8rem;
   font-weight: 400;
   line-height: 1.2;
+}
+
+.moves {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+/* Tablet en vertical: el mástil a un lado y los movimientos al otro. */
+@media (min-width: 640px) and (max-width: 859px) and (min-height: 521px) {
+  .chord {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 2rem;
+  }
+
+  .chord-head {
+    grid-column: 1 / -1;
+  }
 }

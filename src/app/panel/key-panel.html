@@ -39,8 +39,8 @@
   }
 </div>
 
-<section class="chord" aria-live="polite">
-  <div class="chord-head">
+<section class="chord">
+  <div class="chord-head" aria-live="polite">
     <h2>{{ selectedLabel() }}</h2>
     <p>
       {{ store.selectedNotes().join(' ') }}<br />
@@ -59,58 +59,62 @@
     </p>
   </div>
 
-  @if (store.nextDegrees().length) {
-    <div class="next">
-      <h3 id="next-title">Suele ir a</h3>
-      <div role="group" aria-labelledby="next-title">
-        @for (degree of store.nextDegrees(); track degree.degree) {
-          <button
-            type="button"
-            class="next-chord {{ degree.harmonicFunction }}"
-            (click)="store.select(degree.nodeId)"
-          >
-            {{ store.labels().get(degree.nodeId) }}
-          </button>
-        }
-      </div>
-    </div>
-  }
+  <app-fretboard-view />
 
-  @if (leaps().length) {
-    <div class="next">
-      <h3 id="leaps-title">
-        {{ store.selectedDegree() ? 'Puede saltar fuera a' : 'Puede ir a' }}
-      </h3>
-      <div role="group" aria-labelledby="leaps-title">
-        @for (leap of leaps(); track leap.target) {
-          <button
-            type="button"
-            class="next-chord leap {{ leap.paint }}"
-            (click)="store.select(leap.target)"
-          >
-            {{ leap.label }}
-            @if (leap.numeral) {
-              <small>{{ leap.numeral }}</small>
-            }
-          </button>
-        }
+  <div class="moves">
+    @if (store.nextDegrees().length) {
+      <div class="next">
+        <h3 id="next-title">Suele ir a</h3>
+        <div role="group" aria-labelledby="next-title">
+          @for (degree of store.nextDegrees(); track degree.degree) {
+            <button
+              type="button"
+              class="next-chord {{ degree.harmonicFunction }}"
+              (click)="store.select(degree.nodeId)"
+            >
+              {{ store.labels().get(degree.nodeId) }}
+            </button>
+          }
+        </div>
       </div>
-    </div>
-  }
+    }
 
-  @for (role of roles(); track $index) {
-    @if (role.newKey; as newKey) {
-      <button type="button" class="make-tonic" (click)="store.modulate(newKey)">
-        Pasar a {{ role.newKeyName }}
+    @if (leaps().length) {
+      <div class="next">
+        <h3 id="leaps-title">
+          {{ store.selectedDegree() ? 'Puede saltar fuera a' : 'Puede ir a' }}
+        </h3>
+        <div role="group" aria-labelledby="leaps-title">
+          @for (leap of leaps(); track leap.target) {
+            <button
+              type="button"
+              class="next-chord leap {{ leap.paint }}"
+              (click)="store.select(leap.target)"
+            >
+              {{ leap.label }}
+              @if (leap.numeral) {
+                <small>{{ leap.numeral }}</small>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (role of roles(); track $index) {
+      @if (role.newKey; as newKey) {
+        <button type="button" class="make-tonic" (click)="store.modulate(newKey)">
+          Pasar a {{ role.newKeyName }}
+        </button>
+      }
+    }
+
+    @if (canBecomeTonic()) {
+      <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
+        Usar {{ selectedLabel() }} como tónica
       </button>
     }
-  }
-
-  @if (canBecomeTonic()) {
-    <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
-      Usar {{ selectedLabel() }} como tónica
-    </button>
-  }
+  </div>
 </section>
 
 <dl class="legend">

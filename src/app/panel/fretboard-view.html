@@ -1,0 +1,148 @@
+<div class="sets" role="group" aria-label="Notas que se muestran">
+  @for (option of noteSets; track option.value) {
+    <button
+      type="button"
+      [attr.aria-pressed]="store.noteSet() === option.value"
+      (click)="store.setNoteSet(option.value)"
+    >
+      {{ option.label }}
+    </button>
+  }
+</div>
+
+@let info = summary();
+<p class="summary">
+  <strong>{{ info.title }}</strong><br />
+  {{ info.notes }}
+  @if (info.changes) {
+    <br />Cambia: {{ info.changes }}
+  }
+  @if (info.caution) {
+    <br />De paso, sin sostener: {{ info.caution }}
+  }
+</p>
+
+@let view = board();
+<div
+  class="neck {{ paint() }}"
+  [class.whole]="store.wholeNeck()"
+  [class.mirrored]="store.leftHanded()"
+>
+  <svg
+    [attr.viewBox]="'0 0 ' + view.width + ' ' + view.height"
+    [style.width.px]="store.wholeNeck() ? view.width : null"
+    role="img"
+    [attr.aria-label]="
+      'Mástil, trastes ' + store.firstFret() + ' a ' + store.lastFret() + ': ' + info.notes
+    "
+  >
+    @for (fret of view.frets; track fret.fret) {
+      @if (fret.inlay) {
+        <circle class="inlay" [attr.cx]="fret.x" [attr.cy]="view.bottom - 95" r="8" />
+      }
+      <text class="fret" [attr.x]="fret.x" [attr.y]="view.bottom + 38">
+        {{ fret.fret === 0 ? 'al aire' : fret.fret }}
+      </text>
+    }
+    @for (wire of view.wires; track wire.x) {
+      <line
+        class="wire"
+        [class.nut]="wire.nut"
+        [attr.x1]="wire.x"
+        [attr.x2]="wire.x"
+        y1="22"
+        [attr.y2]="view.bottom"
+      />
+    }
+    @for (string of view.strings; track $index) {
+      <line
+        class="string"
+        [attr.x1]="view.neckLeft"
+        [attr.x2]="view.neckRight"
+        [attr.y1]="string.y"
+        [attr.y2]="string.y"
+        [attr.stroke-width]="string.thickness"
+      />
+      <text class="open" [attr.x]="string.nameX" [attr.y]="string.y + 5">{{ string.name }}</text>
+    }
+    @for (note of view.notes; track note.string + '-' + note.fret) {
+      <g
+        class="note {{ note.role }}"
+        [class.caution]="note.caution"
+        [attr.transform]="'translate(' + note.x + ' ' + note.y + ')'"
+      >
+        @if (note.role === 'root') {
+          <rect x="-16" y="-16" width="32" height="32" />
+        } @else {
+          <circle [attr.r]="note.caution ? 13 : 16" />
+        }
+        <text y="5" [class.long]="note.name.length > 2">{{ note.name }}</text>
+        @if (note.changed) {
+          <path class="changed" d="M6 -19h13v13Z" />
+        }
+      </g>
+    }
+  </svg>
+</div>
+
+<div class="position">
+  @if (!store.wholeNeck()) {
+    <button
+      type="button"
+      class="step"
+      aria-label="Bajar un traste"
+      [disabled]="store.firstFret() === 0"
+      (click)="store.moveZone(-1)"
+    >
+      −
+    </button>
+    <span aria-live="polite">Trastes {{ store.firstFret() }} a {{ store.lastFret() }}</span>
+    <button
+      type="button"
+      class="step"
+      aria-label="Subir un traste"
+      [disabled]="store.firstFret() === lastZoneStart"
+      (click)="store.moveZone(1)"
+    >
+      +
+    </button>
+  }
+  <button type="button" class="link" (click)="store.toggleWholeNeck()">
+    {{ store.wholeNeck() ? 'Ver una zona' : 'Ver todo' }}
+  </button>
+  <button
+    type="button"
+    class="link"
+    role="switch"
+    [attr.aria-checked]="store.leftHanded()"
+    (click)="store.toggleLeftHanded()"
+  >
+    {{ store.leftHanded() ? 'Zurdo' : 'Diestro' }}
+  </button>
+</div>
+
+<ul class="key {{ paint() }}">
+  <li>
+    <svg viewBox="0 0 20 20" class="note root"><rect x="2" y="2" width="16" height="16" /></svg
+    >fundamental
+  </li>
+  <li>
+    <svg viewBox="0 0 20 20" class="note chord"><circle cx="10" cy="10" r="8" /></svg>del acorde
+  </li>
+  @if (store.noteSet() !== 'arpeggio') {
+    <li>
+      <svg viewBox="0 0 20 20" class="note scale"><circle cx="10" cy="10" r="8" /></svg>de la escala
+    </li>
+  }
+  @if (info.caution) {
+    <li>
+      <svg viewBox="0 0 20 20" class="note scale caution"><circle cx="10" cy="10" r="7" /></svg>de
+      paso
+    </li>
+  }
+  @if (info.changes) {
+    <li>
+      <svg viewBox="0 0 20 20"><path class="changed" d="M4 4h13v13Z" /></svg>nota que cambia
+    </li>
+  }
+</ul>

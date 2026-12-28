@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ChordRole, HarmonicFunction, NodeId, NoteNaming } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
+import { FretboardView } from './fretboard-view';
 import { keyName } from '../core/theory/harmony';
 
 const FUNCTION_NAMES: Record<HarmonicFunction, string> = {
@@ -18,6 +19,7 @@ const FUNCTION_HINTS: Record<HarmonicFunction, string> = {
 /** Controles y lectura de la tonalidad. Es también la vía accesible al grafo. */
 @Component({
   selector: 'app-key-panel',
+  imports: [FretboardView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './key-panel.html',
   styleUrl: './key-panel.scss',

@@ -32,6 +32,10 @@ Rutas relativas a `src/app/`.
 | `core/theory/pitch.ts`                 | Notas como índice en la línea de quintas; nombre y semitono.                               |
 | `core/theory/harmony.ts`               | Notas y nombre de cada acorde, grados, funciones y movimientos.                            |
 | `core/theory/leaps.ts`                 | Papel de los acordes ajenos a la tonalidad y saltos hacia y desde ellos.                   |
+| `core/theory/chord-scale.ts`           | Arpegio, pentatónica y escala de cada acorde; notas de paso y notas que cambian.           |
+| `core/guitar/fretboard.ts`             | Dónde está cada nota en el mástil. Afinación estándar.                                     |
+| `core/guitar/fretboard.store.ts`       | Zona, vista y mano. Se guarda en `localStorage` aparte del resto.                          |
+| `panel/fretboard-view.ts`              | Dibujo del diapasón en SVG.                                                                |
 | `core/graph/circle-of-fifths.graph.ts` | `buildCircleGraph`: 36 nodos y 48 aristas fijas.                                           |
 | `core/harmony.store.ts`                | Tonalidad, selección, notación y sonido. Guarda en `localStorage` todo menos la selección. |
 | `core/audio/chord-player.ts`           | Toca un acorde a partir de sus semitonos.                                                  |
@@ -91,6 +95,10 @@ El grafo no cambia: cada nodo pasa a tener cuatro notas. En la línea de quintas
 4. Actualiza `harmony.spec.ts` y `harmony.store.spec.ts`.
 
 `ChordPlayer` acepta cualquier número de notas y los rótulos reducen el texto si no cabe. Si tríadas y séptimas deben convivir, guarda la opción en el store como otro signal, igual que `naming`, y pásala a ambas funciones.
+
+### Otra afinación u otro instrumento de cuerda
+
+`locateNotes` recibe la afinación como último argumento, de la cuerda aguda a la grave y en la línea de quintas (`STANDARD_TUNING` es E B G D A E). Para ofrecer varias, guarda la elegida en `FretboardStore` y pásala desde `FretboardView`, que calcula las filas a partir de ella.
 
 ### Cambiar la geometría
 

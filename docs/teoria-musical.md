@@ -102,6 +102,18 @@ En modo menor los préstamos vienen del homónimo mayor. Así aparece la dominan
 
 Desde cualquiera de los 36 acordes hay un camino de vuelta a la tónica, en las 24 tonalidades; lo comprueba `leaps.spec.ts`. Lo contrario no se cumple: a los acordes más lejanos no llega ninguna flecha y se eligen tocándolos.
 
+## Qué tocar sobre cada acorde
+
+`chordScale` propone notas según el acorde y la tonalidad:
+
+1. **Acorde de la tonalidad:** la misma escala, sin cambios. Sobre Em en C mayor se sigue tocando C mayor; cambian las notas de apoyo (E, G, B).
+2. **Acorde que cambia una nota:** la escala de la tonalidad con esa nota ajustada. Con D, F pasa a F♯; con Fm, A pasa a A♭.
+3. **Acorde que cambia dos o más:** la escala del modo homónimo si basta con ajustarle una nota (A♭ en C mayor usa C menor). Si no, la de la tonalidad con dos ajustes (B usa D♯ y F♯), y los acordes lejanos, su propia escala.
+
+La pentatónica es siempre la del acorde: mayor, menor, o menor con quinta rebajada en los disminuidos.
+
+Se marcan «de paso» las notas que quedan medio tono por encima de una del acorde, como F sobre C. Es una guía para no sostenerlas, no una prohibición. Es una entre varias elecciones posibles: sobre un mismo acorde se pueden usar otras escalas.
+
 ## Ejemplo: C mayor
 
 C mayor está en la posición 0, así que sus acordes ocupan las posiciones 11, 0 y 1.

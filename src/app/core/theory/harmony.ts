@@ -84,23 +84,26 @@ export function signedDistance(from: CirclePosition, to: CirclePosition): number
   return mod(to - from + 5, 12) - 5;
 }
 
-export function chordRoot(node: ChordNode, key: MusicalKey): FifthsPitch {
+/** Fundamental escrita según la tonalidad, aunque pida doble alteración. */
+export function contextualRoot(node: ChordNode, key: MusicalKey): FifthsPitch {
   const distance = signedDistance(key.position, node.position);
-  const diatonic = node.quality === 'diminished' ? distance === 0 : Math.abs(distance) <= 1;
-  // Los diatónicos se escriben junto a la tonalidad: G♭ en D♭ mayor, C♯ en F♯ mayor.
-  const inContext = canonicalFifths(key.position) + distance + ROOT_OFFSET[node.quality];
-  // Los demás también (C♯ y no D♭ en E mayor), salvo que pidan doble alteración.
-  if (diatonic || (inContext >= FLATTEST && inContext <= SHARPEST)) return inContext;
+  // G♭ en D♭ mayor, C♯ en F♯ mayor, C♯ (y no D♭) en E mayor.
+  return canonicalFifths(key.position) + distance + ROOT_OFFSET[node.quality];
+}
+
+/** Fundamental que se muestra: evita las dobles alteraciones. */
+export function chordRoot(node: ChordNode, key: MusicalKey): FifthsPitch {
+  const inContext = contextualRoot(node, key);
+  if (inContext >= FLATTEST && inContext <= SHARPEST) return inContext;
   return canonicalFifths(node.position) + ROOT_OFFSET[node.quality];
 }
 
-/** Fundamental, tercera y quinta. */
-export function chordPitches(
-  node: ChordNode,
-  key: MusicalKey,
+/** Tríada sobre una fundamental. */
+export function triad(
+  quality: ChordQuality,
+  root: FifthsPitch,
 ): [FifthsPitch, FifthsPitch, FifthsPitch] {
-  const root = chordRoot(node, key);
-  switch (node.quality) {
+  switch (quality) {
     case 'major':
       return [root, root + 4, root + 1];
     case 'minor':
@@ -108,6 +111,14 @@ export function chordPitches(
     case 'diminished':
       return [root, root - 3, root - 6];
   }
+}
+
+/** Fundamental, tercera y quinta. */
+export function chordPitches(
+  node: ChordNode,
+  key: MusicalKey,
+): [FifthsPitch, FifthsPitch, FifthsPitch] {
+  return triad(node.quality, chordRoot(node, key));
 }
 
 export function chordLabel(node: ChordNode, key: MusicalKey, naming: NoteNaming): string {
