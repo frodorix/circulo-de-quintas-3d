@@ -106,6 +106,9 @@ const ARC_RADIUS = 0.06;
 const ARROW_LENGTH = 0.42;
 const ARROW_RADIUS = 0.18;
 const ARC_GAP = 0.1;
+const DASH_PERIOD = 0.42;
+/** Curvaturas que se prueban, de la más suave a la más abierta, a ambos lados. */
+const SWAYS = [0.4, 0.55, 0.25, 0.75, 0.95, 1.2].flatMap((sway) => [sway, -sway]);
 const TRAVEL_SECONDS = 1.5;
 const TRAVEL_LAPS = 2;
 
@@ -120,6 +123,8 @@ interface NodeView {
   readonly labelMaterial: SpriteMaterial;
   readonly targetColor: Color;
   active: boolean;
+  /** De la tonalidad, elegido o destino de un salto: se ve más grande. */
+  prominent: boolean;
   advance: number;
   targetAdvance: number;
   scale: number;
@@ -138,6 +143,8 @@ interface ArcView {
   readonly target: NodeView;
   /** Desvío lateral, relativo a la longitud, para rodear nodos intermedios. */
   readonly sway: number;
+  /** Los saltos fuera de la tonalidad van a trazos. */
+  readonly dashed: boolean;
   readonly tube: Mesh<BufferGeometry, MeshBasicMaterial>;
   readonly arrow: Mesh;
   readonly traveler: Mesh;
@@ -238,21 +245,31 @@ export class GraphScene {
     const previous = this.state;
     this.state = state;
     const degrees = new Map(state.degrees.map((degree) => [degree.nodeId, degree]));
+    const reached = new Set(
+      state.leapEdges.filter((edge) => edge.source === state.selectedId).map((edge) => edge.target),
+    ).add(state.selectedId);
 
     for (const view of this.nodes.values()) {
       const { id } = view.node;
       const degree = degrees.get(id);
-      const paint = degree && FUNCTION_COLORS[degree.harmonicFunction];
+      const lit = !degree && reached.has(id);
+      const paint = degree
+        ? FUNCTION_COLORS[degree.harmonicFunction]
+        : lit
+          ? { fill: COLORS.reach, ink: COLORS.reachInk }
+          : { fill: COLORS.idle, ink: COLORS.idleInk };
+      const numeral = degree?.numeral ?? (lit ? state.roles.get(id)?.[0]?.numeral : null);
       view.active = degree !== undefined;
+      view.prominent = view.active || lit;
       view.targetAdvance = degree ? KEY_ADVANCE : 0;
       view.targetScale =
-        (degree ? view.shape.active : view.shape.idle) *
+        (view.prominent ? view.shape.active : view.shape.idle) *
         (id === state.selectedId ? SELECTED_SCALE : 1);
-      view.targetColor.set(paint?.fill ?? COLORS.idle);
+      view.targetColor.set(paint.fill);
       view.labelMaterial.map = this.labels.get(
         state.labels.get(id) ?? '',
-        degree?.numeral ?? null,
-        paint?.ink ?? COLORS.idleInk,
+        numeral ?? null,
+        paint.ink,
       );
     }
     this.labels.prune(new Set([...this.nodes.values()].map((view) => view.labelMaterial.map)));
@@ -336,6 +353,7 @@ export class GraphScene {
         labelMaterial,
         targetColor: new Color(COLORS.idle),
         active: false,
+        prominent: false,
         advance: 0,
         targetAdvance: 0,
         scale: shape.idle,
@@ -358,7 +376,11 @@ export class GraphScene {
 
   private rebuildArcs(state: SceneState): void {
     this.clearArcs();
-    for (const edge of state.degreeEdges) {
+    const edges = [
+      ...state.degreeEdges.map((edge) => ({ ...edge, dashed: false })),
+      ...state.leapEdges.map((edge) => ({ ...edge, dashed: true })),
+    ];
+    for (const edge of edges) {
       const source = this.nodes.get(edge.source);
       const target = this.nodes.get(edge.target);
       if (!source || !target || edge.source !== state.selectedId) continue;
@@ -374,6 +396,7 @@ export class GraphScene {
         source,
         target,
         sway: this.chooseSway(source, target),
+        dashed: edge.dashed,
         tube,
         arrow,
         traveler,
@@ -383,35 +406,65 @@ export class GraphScene {
     this.travelTime = this.arcs.length > 0 && !this.reducedMotion.matches ? 0 : null;
   }
 
-  /** El menor desvío lateral que no pasa por encima de otro acorde de la tonalidad. */
+  /** La curva más suave que, en la vista inicial, no tapa otro acorde destacado ni se sale. */
   private chooseSway(source: NodeView, target: NodeView): number {
-    const obstacles = [...this.nodes.values()].filter(
-      (view) => view.active && view !== source && view !== target,
-    );
-    // Primero hacia fuera del círculo, donde hay más aire.
-    const [from, to] = [source.home, target.home];
-    const outward =
-      (from.x + to.x) * (from.y - to.y) + (from.y + to.y) * (to.x - from.x) >= 0 ? 1 : -1;
+    const camera = new PerspectiveCamera(FIELD_OF_VIEW, this.camera.aspect, 0.5, 200);
+    camera.position
+      .copy(homeDirection())
+      .multiplyScalar(this.fitDistance || 30)
+      .add(LOOK_AT);
+    camera.lookAt(LOOK_AT);
+    camera.updateMatrixWorld();
+    // Unidades de mundo que ocupa media altura de pantalla a la distancia del círculo.
+    const halfHeight = Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * (this.fitDistance || 30);
+    const halfWidth = halfHeight * this.camera.aspect;
+    const project = (point: Vector3) => {
+      const { x, y } = point.clone().project(camera);
+      return { x: x * halfWidth, y: y * halfHeight };
+    };
+
+    const obstacles = [...this.nodes.values()]
+      .filter((view) => view.prominent && view !== source && view !== target)
+      .map((view) => ({
+        ...project(this.restPosition(view)),
+        reach: view.shape.reach * view.targetScale,
+      }));
+    const from = this.restPosition(source);
+    const to = this.restPosition(target);
+
     let best = 0;
     let bestClearance = -Infinity;
-    for (const amount of [0.4, -0.4, 0.55, -0.55, 0.75, -0.75, 0.95, -0.95]) {
-      const sway = amount * outward;
-      const curve = arcCurve(toVector(source.home), toVector(target.home), sway);
+    for (const sway of SWAYS) {
+      const curve = arcCurve(from, to, sway);
       let clearance = Infinity;
-      for (let step = 1; step < 16; step++) {
-        const point = curve.getPoint(step / 16);
-        for (const { home, shape } of obstacles) {
-          const distance = Math.hypot(point.x - home.x, point.y - home.y);
-          clearance = Math.min(clearance, distance - shape.reach * shape.active);
+      for (let step = 2; step < 23; step++) {
+        const { x, y } = project(curve.getPoint(step / 24));
+        clearance = Math.min(clearance, halfWidth - Math.abs(x), halfHeight - Math.abs(y));
+        for (const obstacle of obstacles) {
+          clearance = Math.min(
+            clearance,
+            Math.hypot(x - obstacle.x, y - obstacle.y) - obstacle.reach,
+          );
         }
       }
-      if (clearance > 0.15) return sway;
+      if (clearance > 0.2) return sway;
       if (clearance > bestClearance) {
         best = sway;
         bestClearance = clearance;
       }
     }
     return best;
+  }
+
+  /** Dónde quedará el nodo cuando termine la animación en curso. */
+  private restPosition({ home, targetAdvance }: NodeView): Vector3 {
+    const cos = Math.cos(this.targetSpin);
+    const sin = Math.sin(this.targetSpin);
+    return new Vector3(
+      home.x * cos - home.y * sin,
+      home.x * sin + home.y * cos,
+      home.z + targetAdvance,
+    );
   }
 
   private clearArcs(): void {
@@ -539,7 +592,9 @@ export class GraphScene {
 
     arc.curve = subCurve(full, start, base);
     arc.tube.geometry.dispose();
-    arc.tube.geometry = new TubeGeometry(arc.curve, 28, ARC_RADIUS, 8);
+    arc.tube.geometry = arc.dashed
+      ? dashedTube(arc.curve)
+      : new TubeGeometry(arc.curve, 28, ARC_RADIUS, 8);
     arc.arrow.position.copy(basePoint);
     arc.arrow.quaternion.setFromUnitVectors(UP, tipPoint.sub(basePoint).normalize());
   }
@@ -551,7 +606,7 @@ export class GraphScene {
       const { mesh, label, shape, scale } = view;
       toCamera.subVectors(this.camera.position, mesh.position).normalize();
       label.position.copy(mesh.position).addScaledVector(toCamera, scale * shape.front * 1.1);
-      label.scale.setScalar(scale * (view.active ? shape.label : shape.idleLabel));
+      label.scale.setScalar(scale * (view.prominent ? shape.label : shape.idleLabel));
     }
     if (this.selected) {
       const { mesh, scale, shape } = this.selected;
@@ -704,6 +759,25 @@ function createDashes(): BufferGeometry {
   return merged;
 }
 
+/** Trazos de largo parecido sea cual sea la longitud del arco. */
+function dashedTube(curve: QuadraticBezierCurve3): BufferGeometry {
+  const count = Math.max(2, Math.round(curve.getLength() / DASH_PERIOD));
+  const dashes = Array.from(
+    { length: count },
+    (_, index) =>
+      // El último trazo llega hasta la punta de la flecha.
+      new TubeGeometry(
+        subCurve(curve, (index + 0.45) / count, (index + 1) / count),
+        4,
+        ARC_RADIUS,
+        6,
+      ),
+  );
+  const merged = mergeGeometries(dashes);
+  for (const dash of dashes) dash.dispose();
+  return merged;
+}
+
 /** Curva entre dos centros que se arquea hacia el espectador y un poco hacia un lado. */
 function arcCurve(start: Vector3, end: Vector3, sway: number): QuadraticBezierCurve3 {
   const flat = new Vector3(end.x - start.x, end.y - start.y, 0);
@@ -772,10 +846,6 @@ function fitDistance(aspect: number): number {
 
 function homeDirection(): Vector3 {
   return new Vector3().setFromSphericalCoords(1, HOME_POLAR, HOME_AZIMUTH);
-}
-
-function toVector({ x, y, z }: Point3): Vector3 {
-  return new Vector3(x, y, z);
 }
 
 function isDrag(press: { x: number; y: number }, event: PointerEvent): boolean {

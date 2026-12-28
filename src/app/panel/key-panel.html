@@ -47,7 +47,14 @@
       @if (store.selectedDegree(); as degree) {
         Grado {{ degree.numeral }}, función de {{ functionNames[degree.harmonicFunction] }}
       } @else {
-        Fuera de {{ store.keyName() }}
+        @for (role of roles(); track $index) {
+          <span class="role">
+            @if (role.numeral) {
+              <b>{{ role.numeral }}</b>
+            }
+            {{ role.text }}
+          </span>
+        }
       }
     </p>
   </div>
@@ -67,6 +74,36 @@
         }
       </div>
     </div>
+  }
+
+  @if (leaps().length) {
+    <div class="next">
+      <h3 id="leaps-title">
+        {{ store.selectedDegree() ? 'Puede saltar fuera a' : 'Puede ir a' }}
+      </h3>
+      <div role="group" aria-labelledby="leaps-title">
+        @for (leap of leaps(); track leap.target) {
+          <button
+            type="button"
+            class="next-chord leap {{ leap.paint }}"
+            (click)="store.select(leap.target)"
+          >
+            {{ leap.label }}
+            @if (leap.numeral) {
+              <small>{{ leap.numeral }}</small>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @for (role of roles(); track $index) {
+    @if (role.newKey; as newKey) {
+      <button type="button" class="make-tonic" (click)="store.modulate(newKey)">
+        Pasar a {{ role.newKeyName }}
+      </button>
+    }
   }
 
   @if (canBecomeTonic()) {
@@ -101,6 +138,24 @@
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 19 18H1Z" /></svg>pirámide
     </dt>
     <dd>disminuido</dd>
+  </div>
+  <div>
+    <dt><span class="swatch outside"></span>plomo</dt>
+    <dd>fuera de la tonalidad</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 8h11V3l9 7-9 7v-5H0Z" /></svg>continua
+    </dt>
+    <dd>sigue en la tonalidad</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M0 8h4v4H0ZM7 8h4V3l9 7-9 7v-5H7Z" /></svg
+      >a trazos
+    </dt>
+    <dd>sale o vuelve</dd>
   </div>
 </dl>
 

@@ -60,6 +60,10 @@ const ROOT_OFFSET: Record<ChordQuality, number> = { major: 0, minor: 3, diminish
 
 const SUFFIX: Record<ChordQuality, string> = { major: '', minor: 'm', diminished: '°' };
 
+/** F♭ y B♯: extremos de la línea de quintas con una sola alteración. */
+const FLATTEST: FifthsPitch = -8;
+const SHARPEST: FifthsPitch = 12;
+
 export function nodeId(quality: ChordQuality, position: CirclePosition): NodeId {
   return `${quality}-${mod(position, 12)}`;
 }
@@ -76,7 +80,7 @@ function canonicalFifths(position: CirclePosition): FifthsPitch {
 }
 
 /** Distancia con signo en el círculo, de -5 a 6. */
-function signedDistance(from: CirclePosition, to: CirclePosition): number {
+export function signedDistance(from: CirclePosition, to: CirclePosition): number {
   return mod(to - from + 5, 12) - 5;
 }
 
@@ -84,8 +88,10 @@ export function chordRoot(node: ChordNode, key: MusicalKey): FifthsPitch {
   const distance = signedDistance(key.position, node.position);
   const diatonic = node.quality === 'diminished' ? distance === 0 : Math.abs(distance) <= 1;
   // Los diatónicos se escriben junto a la tonalidad: G♭ en D♭ mayor, C♯ en F♯ mayor.
-  const base = diatonic ? canonicalFifths(key.position) + distance : canonicalFifths(node.position);
-  return base + ROOT_OFFSET[node.quality];
+  const inContext = canonicalFifths(key.position) + distance + ROOT_OFFSET[node.quality];
+  // Los demás también (C♯ y no D♭ en E mayor), salvo que pidan doble alteración.
+  if (diatonic || (inContext >= FLATTEST && inContext <= SHARPEST)) return inContext;
+  return canonicalFifths(node.position) + ROOT_OFFSET[node.quality];
 }
 
 /** Fundamental, tercera y quinta. */

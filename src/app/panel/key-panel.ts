@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { HarmonicFunction, NoteNaming } from '../core/graph/graph.model';
+import { ChordRole, HarmonicFunction, NodeId, NoteNaming } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
+import { keyName } from '../core/theory/harmony';
 
 const FUNCTION_NAMES: Record<HarmonicFunction, string> = {
   tonic: 'tónica',
@@ -41,6 +42,47 @@ export class KeyPanel {
       !this.store.selectedId().startsWith('diminished') &&
       this.store.selectedDegree()?.degree !== 1,
   );
+
+  protected readonly leaps = computed(() =>
+    this.store.nextLeaps().map(({ target }) => {
+      const degree = this.store.degrees().find(({ nodeId }) => nodeId === target);
+      return {
+        target,
+        label: this.store.labels().get(target),
+        numeral: degree?.numeral ?? this.store.roles().get(target)?.[0]?.numeral,
+        paint: degree?.harmonicFunction ?? 'outside',
+      };
+    }),
+  );
+
+  protected readonly roles = computed(() =>
+    this.store.selectedRoles().map((role) => ({
+      text: this.describe(role),
+      numeral: role.numeral,
+      newKey: 'newKey' in role ? role.newKey : null,
+      newKeyName: 'newKey' in role ? keyName(role.newKey, this.store.naming()) : null,
+    })),
+  );
+
+  private describe(role: ChordRole): string {
+    const naming = this.store.naming();
+    switch (role.kind) {
+      case 'secondary': {
+        const part = role.numeral.startsWith('V') ? 'dominante' : 'sensible';
+        return `${part} de ${this.label(role.target)}`;
+      }
+      case 'borrowed':
+        return role.from ? `prestado de ${keyName(role.from, naming)}` : 'acorde napolitano';
+      case 'modulation':
+        return `en ${keyName(role.newKey, naming)}`;
+      case 'circle':
+        return `Lejano a ${this.store.keyName()}: vuelve por el círculo`;
+    }
+  }
+
+  private label(id: NodeId): string {
+    return this.store.labels().get(id) ?? '';
+  }
 
   protected changeKey(event: Event): void {
     this.store.setKeyPosition(Number((event.target as HTMLSelectElement).value));

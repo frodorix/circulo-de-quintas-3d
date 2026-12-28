@@ -20,6 +20,11 @@
   --on-fill: var(--on-dominant);
 }
 
+.outside {
+  --fill: var(--idle);
+  --on-fill: var(--ink);
+}
+
 .key {
   display: flex;
   align-items: center;
@@ -202,4 +207,15 @@
   background: none;
   text-decoration: underline;
   text-underline-offset: 0.25em;
+}
+
+.role {
+  display: block;
+}
+
+.leap small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.2;
 }

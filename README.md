@@ -1,13 +1,14 @@
 # Círculo de quintas 3D
 
-Grafo interactivo en tres dimensiones del círculo de quintas. Muestra 36 acordes (mayores, menores y disminuidos), los grados de la tonalidad elegida y los movimientos habituales entre ellos. Hecho con Angular 22 y Three.js.
+Grafo interactivo en tres dimensiones del círculo de quintas. Muestra 36 acordes (mayores, menores y disminuidos), los grados de la tonalidad elegida, los movimientos habituales entre ellos y los saltos hacia acordes de fuera. Hecho con Angular 22 y Three.js.
 
 Sitio: <https://frodorix.github.io/circulo-de-quintas-3d/>
 
 ## Cómo se usa
 
 - Elige la tonalidad y el modo en el panel. La rueda gira hasta dejarla arriba y sus siete acordes avanzan.
-- Pulsa un acorde, en la escena o en el panel, para oírlo, ver sus notas y saber a qué grados suele ir.
+- Pulsa un acorde, en la escena o en el panel, para oírlo, ver sus notas y saber a dónde suele ir. Las flechas continuas siguen en la tonalidad; las de trazos salen de ella o vuelven.
+- En un acorde plomo, el panel explica su papel (por ejemplo, «V/V dominante de G») y permite pasar a la tonalidad a la que lleva.
 - «Usar … como tónica» cambia a la tonalidad del acorde seleccionado. No aparece en los disminuidos.
 - Arrastra para girar la vista y usa la rueda del ratón o dos dedos para acercarla. «Centrar vista» vuelve al inicio.
 - El panel también cambia los nombres de las notas (C D E o Do Re Mi) y activa o quita el sonido.

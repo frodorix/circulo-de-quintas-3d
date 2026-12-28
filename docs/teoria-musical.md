@@ -1,6 +1,6 @@
 # De la teoría musical al grafo
 
-El grafo es fijo: 36 acordes y 48 conexiones. Al elegir una tonalidad se destacan siete de esos acordes y se numeran como grados. Al elegir uno de los siete, unas flechas señalan a qué grados suele ir.
+El grafo es fijo: 36 acordes y 48 conexiones. Al elegir una tonalidad se destacan siete de esos acordes y se numeran como grados. Al elegir uno de los siete, unas flechas señalan a qué grados suele ir y a qué acordes de fuera puede saltar.
 
 ## Nodos
 
@@ -25,7 +25,7 @@ El círculo tiene doce posiciones separadas por quintas justas. En sentido horar
 |       10 | B♭    | Gm    | A°         |
 |       11 | F     | Dm    | E°         |
 
-Esta es la grafía por defecto. La posición 6 admite F♯ y G♭ con el mismo número de alteraciones; como tonalidad se usa siempre F♯. Los acordes de la tonalidad elegida se escriben según ella: en D♭ mayor aparecen G♭ y E♭m, y en F♯ mayor, C♯ y A♯m. Los demás conservan la grafía de la tabla.
+Esta es la grafía por defecto. La posición 6 admite F♯ y G♭ con el mismo número de alteraciones; como tonalidad se usa siempre F♯. Los acordes de la tonalidad elegida se escriben según ella: en D♭ mayor aparecen G♭ y E♭m, y en F♯ mayor, C♯ y A♯m. Los demás también se escriben según la tonalidad (C♯ y no D♭ en E mayor), salvo que eso exija una doble alteración; entonces conservan la grafía de la tabla.
 
 ### La línea de quintas
 
@@ -85,6 +85,23 @@ Son conexiones dirigidas que se recalculan con cada tonalidad: 16 en mayor y 18 
 | vi    | ii, IV          |     | VI    | ii°, iv, VII    |
 | vii°  | I, iii          |     | VII   | III, i          |
 
+## Saltos fuera de la tonalidad
+
+Los 29 acordes restantes quedan en plomo, pero no están aislados. `leaps.ts` calcula para cada tonalidad qué papel tienen (`chordRoles`) y por dónde se entra y se sale de ellos (`leapEdges`). Se dibujan con flechas a trazos.
+
+| Tipo         | Qué es                                                                 | Ejemplo en C mayor                 |
+| ------------ | ---------------------------------------------------------------------- | ---------------------------------- |
+| `secondary`  | Dominante o sensible de un grado que no es la tónica                   | D → G, A → Dm, F♯° → G             |
+| `borrowed`   | Acorde del modo homónimo, más el napolitano (♭II)                      | F → Fm → C, A♭ → B♭ → C, D♭ → G    |
+| `modulation` | Paso a una tonalidad vecina a través de un acorde común                | Am → D (ii–V de G), Dm → Gm (de F) |
+| `circle`     | Acorde sin otra salida: vuelve quinta a quinta, o resuelve su sensible | G♯m → C♯m → F♯m → Bm → Em          |
+
+Un acorde puede tener varios papeles: en C mayor, Gm es v prestado de C menor y también ii de F mayor.
+
+En modo menor los préstamos vienen del homónimo mayor. Así aparece la dominante de la menor armónica: en A menor, E → Am y G♯° → Am.
+
+Desde cualquiera de los 36 acordes hay un camino de vuelta a la tónica, en las 24 tonalidades; lo comprueba `leaps.spec.ts`. Lo contrario no se cumple: a los acordes más lejanos no llega ninguna flecha y se eligen tocándolos.
+
 ## Ejemplo: C mayor
 
 C mayor está en la posición 0, así que sus acordes ocupan las posiciones 11, 0 y 1.
@@ -103,8 +120,8 @@ La progresión I–vi–ii–V–I recorre C, Am, Dm, G y C, siempre por movimie
 
 ## Límites
 
-- **Menor natural.** El quinto grado es menor (v). No aparece el V mayor de la menor armónica, que es frecuente en la práctica: en A menor, E en lugar de Em.
+- **Menor natural.** Los siete grados son los de la menor natural, con el quinto menor (v). El V mayor de la menor armónica aparece como salto.
 - **Movimientos habituales, no reglas.** Que falte una conexión no significa que esa progresión sea incorrecta.
 - **Los disminuidos no son tónica.** Se puede elegir una tonalidad mayor o menor, no una basada en un acorde disminuido.
 - **Función simplificada.** Cada grado tiene una sola función, aunque iii, vi y VI cambian de papel según el contexto.
-- **Solo tríadas.** No hay séptimas, dominantes secundarias ni acordes prestados.
+- **Solo tríadas.** No hay séptimas, así que las dominantes secundarias suenan como acordes mayores simples.

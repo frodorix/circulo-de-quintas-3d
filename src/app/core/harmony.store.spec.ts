@@ -46,6 +46,17 @@ describe('HarmonyStore', () => {
     expect(store.nextDegrees()).toEqual([]);
   });
 
+  it('explica un acorde ajeno y pasa a la tonalidad a la que lleva', () => {
+    const store = createStore();
+    store.select('major-2');
+    const [role] = store.selectedRoles();
+    expect(role).toMatchObject({ kind: 'secondary', numeral: 'V/V', target: 'major-1' });
+    expect(store.nextLeaps().map((leap) => leap.target)).toEqual(['major-1']);
+    if (role.kind === 'secondary') store.modulate(role.newKey);
+    expect(store.keyName()).toBe('G mayor');
+    expect(store.selectedId()).toBe('major-1');
+  });
+
   it('cambia de tónica e ignora los disminuidos', () => {
     const store = createStore();
     store.setTonic('minor-7');

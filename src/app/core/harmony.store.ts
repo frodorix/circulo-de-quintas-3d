@@ -2,8 +2,10 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ChordPlayer } from './audio/chord-player';
 import { buildCircleGraph } from './graph/circle-of-fifths.graph';
 import {
+  ChordRole,
   CirclePosition,
   KeyMode,
+  LeapEdge,
   MusicalKey,
   NodeId,
   NoteNaming,
@@ -19,6 +21,7 @@ import {
   keyTonicId,
   parseNodeId,
 } from './theory/harmony';
+import { chordRoles, leapEdges } from './theory/leaps';
 import { mod, pitchClass, pitchName } from './theory/pitch';
 
 const STORAGE_KEY = 'circulo-de-quintas';
@@ -82,10 +85,25 @@ export class HarmonyStore {
     return this.degrees().filter(({ nodeId }) => targets.has(nodeId));
   });
 
+  private readonly leaps = computed(() => leapEdges(this.key()));
+  readonly roles = computed<ReadonlyMap<NodeId, readonly ChordRole[]>>(() =>
+    chordRoles(this.key()),
+  );
+
+  /** Saltos que salen del acorde elegido hacia o desde fuera de la tonalidad. */
+  readonly nextLeaps = computed<readonly LeapEdge[]>(() =>
+    this.leaps().filter(({ source }) => source === this.selectedId()),
+  );
+
+  /** Vacío si el acorde elegido pertenece a la tonalidad. */
+  readonly selectedRoles = computed(() => this.roles().get(this.selectedId()) ?? []);
+
   readonly sceneState = computed<SceneState>(() => ({
     key: this.key(),
     degrees: this.degrees(),
     degreeEdges: this.edges(),
+    leapEdges: this.leaps(),
+    roles: this.roles(),
     selectedId: this.selectedId(),
     labels: this.labels(),
   }));
@@ -112,6 +130,11 @@ export class HarmonyStore {
     if (quality !== 'diminished') {
       this.changeKey({ position, mode: quality });
     }
+  }
+
+  /** Pasa a otra tonalidad, por ejemplo al modular. */
+  modulate(key: MusicalKey): void {
+    this.changeKey(key);
   }
 
   setKeyPosition(position: CirclePosition): void {

@@ -53,6 +53,35 @@ export interface DegreeEdge {
   readonly target: NodeId;
 }
 
+/**
+ * - `secondary`: dominante o sensible de un grado que no es la tónica (D → G en C mayor).
+ * - `borrowed`: prestado del modo homónimo (Fm → C en C mayor).
+ * - `modulation`: paso hacia una tonalidad vecina por un acorde común (Am → D).
+ * - `circle`: acorde lejano que vuelve por el círculo de quintas.
+ */
+export type LeapKind = 'secondary' | 'borrowed' | 'modulation' | 'circle';
+
+/** Movimiento dirigido que entra o sale de un acorde ajeno a la tonalidad. */
+export interface LeapEdge {
+  readonly kind: LeapKind;
+  readonly source: NodeId;
+  readonly target: NodeId;
+}
+
+/** Qué hace en la tonalidad un acorde que no pertenece a ella. */
+export type ChordRole =
+  | {
+      readonly kind: 'secondary';
+      readonly numeral: string;
+      /** Acorde en el que resuelve. */
+      readonly target: NodeId;
+      readonly newKey: MusicalKey;
+    }
+  /** Sin `from` es el napolitano, que no viene del modo homónimo. */
+  | { readonly kind: 'borrowed'; readonly numeral: string; readonly from?: MusicalKey }
+  | { readonly kind: 'modulation'; readonly numeral: string; readonly newKey: MusicalKey }
+  | { readonly kind: 'circle'; readonly numeral: null };
+
 export interface CircleGraph {
   readonly nodes: readonly ChordNode[];
   readonly edges: readonly StructuralEdge[];
@@ -64,6 +93,9 @@ export interface SceneState {
   /** Siempre 7, ordenados por grado. */
   readonly degrees: readonly ScaleDegree[];
   readonly degreeEdges: readonly DegreeEdge[];
+  readonly leapEdges: readonly LeapEdge[];
+  /** Papeles de los acordes ajenos a la tonalidad. */
+  readonly roles: ReadonlyMap<NodeId, readonly ChordRole[]>;
   readonly selectedId: NodeId;
   /** Nombre visible de los 36 nodos, ya escrito según tonalidad y notación. */
   readonly labels: ReadonlyMap<NodeId, string>;

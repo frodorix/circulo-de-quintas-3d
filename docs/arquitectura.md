@@ -31,6 +31,7 @@ Rutas relativas a `src/app/`.
 | `core/graph/graph.model.ts`            | Tipos comunes. No contiene lógica.                                                         |
 | `core/theory/pitch.ts`                 | Notas como índice en la línea de quintas; nombre y semitono.                               |
 | `core/theory/harmony.ts`               | Notas y nombre de cada acorde, grados, funciones y movimientos.                            |
+| `core/theory/leaps.ts`                 | Papel de los acordes ajenos a la tonalidad y saltos hacia y desde ellos.                   |
 | `core/graph/circle-of-fifths.graph.ts` | `buildCircleGraph`: 36 nodos y 48 aristas fijas.                                           |
 | `core/harmony.store.ts`                | Tonalidad, selección, notación y sonido. Guarda en `localStorage` todo menos la selección. |
 | `core/audio/chord-player.ts`           | Toca un acorde a partir de sus semitonos.                                                  |
@@ -76,7 +77,7 @@ Ejemplo: unir cada mayor con su homónimo menor (C con Cm), que está tres posic
 3. En `graph-scene.ts`, da un grosor a `parallel` en `EDGE_RADIUS`. Se dibujará como una barra continua; para otro trazo, cambia la elección de geometría en `buildEdges`.
 4. Actualiza `circle-of-fifths.graph.spec.ts`: pasan a ser 60 aristas.
 
-Para cambiar los movimientos entre grados basta con editar `MOVES` en `harmony.ts`.
+Para cambiar los movimientos entre grados basta con editar `MOVES` en `harmony.ts`. Los saltos fuera de la tonalidad están en `MOVES` y `BORROWED` de `leaps.ts`, con códigos relativos: `M2` es el mayor situado dos posiciones en sentido horario.
 
 ### Acordes de séptima
 

@@ -6,6 +6,9 @@ export const COLORS = {
   ink: '#1a2342',
   idle: '#a9b9c3',
   idleInk: '#3d4c63',
+  /** Acorde ajeno a la tonalidad que está elegido o al que apunta un salto. */
+  reach: '#4f667a',
+  reachInk: '#ffffff',
   line: '#8fa2ae',
 } as const;
 
