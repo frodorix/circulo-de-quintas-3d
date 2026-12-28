@@ -1,0 +1,178 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ChordPlayer } from './audio/chord-player';
+import { buildCircleGraph } from './graph/circle-of-fifths.graph';
+import {
+  CirclePosition,
+  KeyMode,
+  MusicalKey,
+  NodeId,
+  NoteNaming,
+  ScaleDegree,
+  SceneState,
+} from './graph/graph.model';
+import {
+  chordLabel,
+  chordPitches,
+  degreeEdges,
+  diatonicDegrees,
+  keyName,
+  keyTonicId,
+  parseNodeId,
+} from './theory/harmony';
+import { mod, pitchClass, pitchName } from './theory/pitch';
+
+const STORAGE_KEY = 'circulo-de-quintas';
+
+interface Preferences {
+  readonly key: MusicalKey;
+  readonly naming: NoteNaming;
+  readonly sound: boolean;
+}
+
+const DEFAULTS: Preferences = {
+  key: { position: 0, mode: 'major' },
+  naming: 'letters',
+  sound: true,
+};
+
+@Injectable({ providedIn: 'root' })
+export class HarmonyStore {
+  private readonly player = inject(ChordPlayer);
+  private readonly saved = readPreferences();
+
+  private readonly _key = signal<MusicalKey>(this.saved.key);
+  private readonly _naming = signal<NoteNaming>(this.saved.naming);
+  private readonly _sound = signal(this.saved.sound);
+  private readonly _selectedId = signal<NodeId>(keyTonicId(this.saved.key));
+
+  readonly key = this._key.asReadonly();
+  readonly naming = this._naming.asReadonly();
+  readonly sound = this._sound.asReadonly();
+  readonly selectedId = this._selectedId.asReadonly();
+
+  readonly graph = signal(buildCircleGraph()).asReadonly();
+  readonly keyName = computed(() => keyName(this.key(), this.naming()));
+  readonly degrees = computed<readonly ScaleDegree[]>(() => diatonicDegrees(this.key()));
+
+  readonly labels = computed<ReadonlyMap<NodeId, string>>(
+    () =>
+      new Map(
+        this.graph().nodes.map((node) => [node.id, chordLabel(node, this.key(), this.naming())]),
+      ),
+  );
+
+  /** Indefinido cuando el acorde elegido no pertenece a la tonalidad. */
+  readonly selectedDegree = computed(() =>
+    this.degrees().find(({ nodeId }) => nodeId === this.selectedId()),
+  );
+
+  readonly selectedNotes = computed(() =>
+    this.selectedPitches().map((pitch) => pitchName(pitch, this.naming())),
+  );
+
+  private readonly edges = computed(() => degreeEdges(this.key()));
+
+  /** Grados a los que suele ir el acorde elegido; vacío si no es diatónico. */
+  readonly nextDegrees = computed<readonly ScaleDegree[]>(() => {
+    const targets = new Set(
+      this.edges()
+        .filter(({ source }) => source === this.selectedId())
+        .map(({ target }) => target),
+    );
+    return this.degrees().filter(({ nodeId }) => targets.has(nodeId));
+  });
+
+  readonly sceneState = computed<SceneState>(() => ({
+    key: this.key(),
+    degrees: this.degrees(),
+    degreeEdges: this.edges(),
+    selectedId: this.selectedId(),
+    labels: this.labels(),
+  }));
+
+  /** Las doce tonalidades del modo actual, en el orden del círculo. */
+  readonly keyOptions = computed(() => {
+    const { mode } = this.key();
+    return Array.from({ length: 12 }, (_, position) => ({
+      position,
+      label: keyName({ position, mode }, this.naming()),
+    }));
+  });
+
+  select(id: NodeId): void {
+    this._selectedId.set(id);
+    if (this.sound()) {
+      this.player.play(this.selectedPitches().map(pitchClass));
+    }
+  }
+
+  /** Un acorde disminuido no puede ser tónica: se ignora. */
+  setTonic(id: NodeId): void {
+    const { quality, position } = parseNodeId(id);
+    if (quality !== 'diminished') {
+      this.changeKey({ position, mode: quality });
+    }
+  }
+
+  setKeyPosition(position: CirclePosition): void {
+    this.changeKey({ position: mod(position, 12), mode: this.key().mode });
+  }
+
+  /** Conserva la posición, así que pasa a la tonalidad relativa. */
+  setMode(mode: KeyMode): void {
+    this.changeKey({ position: this.key().position, mode });
+  }
+
+  setNaming(naming: NoteNaming): void {
+    this._naming.set(naming);
+    this.persist();
+  }
+
+  toggleSound(): void {
+    this._sound.update((sound) => !sound);
+    this.persist();
+  }
+
+  private selectedPitches() {
+    return chordPitches(parseNodeId(this.selectedId()), this.key());
+  }
+
+  private changeKey(key: MusicalKey): void {
+    this._key.set(key);
+    this.persist();
+    this.select(keyTonicId(key));
+  }
+
+  private persist(): void {
+    const preferences: Preferences = {
+      key: this.key(),
+      naming: this.naming(),
+      sound: this.sound(),
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    } catch {
+      // Sin almacenamiento (modo privado, cuota llena) la app sigue funcionando.
+    }
+  }
+}
+
+/** Valida cada campo por separado: lo que no sirva vuelve a su valor inicial. */
+function readPreferences(): Preferences {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    const { position, mode } = raw?.key ?? {};
+    const validKey =
+      Number.isInteger(position) &&
+      position >= 0 &&
+      position < 12 &&
+      (mode === 'major' || mode === 'minor');
+    return {
+      key: validKey ? { position, mode } : DEFAULTS.key,
+      naming: raw?.naming === 'letters' || raw?.naming === 'solfege' ? raw.naming : DEFAULTS.naming,
+      sound: typeof raw?.sound === 'boolean' ? raw.sound : DEFAULTS.sound,
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}

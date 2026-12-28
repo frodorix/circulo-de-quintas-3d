@@ -1,0 +1,110 @@
+# De la teoría musical al grafo
+
+El grafo es fijo: 36 acordes y 48 conexiones. Al elegir una tonalidad se destacan siete de esos acordes y se numeran como grados. Al elegir uno de los siete, unas flechas señalan a qué grados suele ir.
+
+## Nodos
+
+El círculo tiene doce posiciones separadas por quintas justas. En sentido horario, cada posición suma un sostenido a la armadura; en sentido contrario, un bemol. En cada posición hay tres acordes que comparten armadura:
+
+- el mayor que le da nombre;
+- su relativa menor, una tercera menor por debajo;
+- el disminuido sobre la sensible, un semitono por debajo del mayor.
+
+| Posición | Mayor | Menor | Disminuido |
+| -------: | ----- | ----- | ---------- |
+|        0 | C     | Am    | B°         |
+|        1 | G     | Em    | F♯°        |
+|        2 | D     | Bm    | C♯°        |
+|        3 | A     | F♯m   | G♯°        |
+|        4 | E     | C♯m   | D♯°        |
+|        5 | B     | G♯m   | A♯°        |
+|        6 | F♯    | D♯m   | E♯°        |
+|        7 | D♭    | B♭m   | C°         |
+|        8 | A♭    | Fm    | G°         |
+|        9 | E♭    | Cm    | D°         |
+|       10 | B♭    | Gm    | A°         |
+|       11 | F     | Dm    | E°         |
+
+Esta es la grafía por defecto. La posición 6 admite F♯ y G♭ con el mismo número de alteraciones; como tonalidad se usa siempre F♯. Los acordes de la tonalidad elegida se escriben según ella: en D♭ mayor aparecen G♭ y E♭m, y en F♯ mayor, C♯ y A♯m. Los demás conservan la grafía de la tabla.
+
+### La línea de quintas
+
+Las notas se representan con un entero: C = 0, G = 1, D = 2, F = −1, B♭ = −2. De él salen el nombre y el semitono (`índice × 7 mod 12`). Así F♯ (6) y G♭ (−6) son notas distintas que suenan igual, y se puede escribir cada acorde como corresponde a su tonalidad.
+
+Si el acorde mayor está en el índice `n`, la fundamental de su relativa menor está en `n + 3` y la de su disminuido en `n + 5`. Con C = 0: A = 3 y B = 5.
+
+## Conexiones estructurales
+
+No dependen de la tonalidad y están siempre a la vista.
+
+| Tipo       | Une                                                    | Cantidad | Ejemplo            |
+| ---------- | ------------------------------------------------------ | -------: | ------------------ |
+| `fifth`    | Vecinos del círculo, mayor con mayor y menor con menor |       24 | C con G, Am con Em |
+| `relative` | Mayor con su relativa menor                            |       12 | C con Am           |
+| `leading`  | Disminuido con el mayor en el que resuelve             |       12 | B° con C           |
+
+## Grados
+
+Los siete acordes diatónicos de la posición `p` son siempre vecinos: mayores y menores en `p−1`, `p` y `p+1`, más el disminuido de `p`. Las posiciones se cuentan módulo 12.
+
+| Calidad    | `p−1` | `p`  | `p+1` |
+| ---------- | ----- | ---- | ----- |
+| Mayor      | IV    | I    | V     |
+| Menor      | ii    | vi   | iii   |
+| Disminuido |       | vii° |       |
+
+La relativa menor usa los mismos siete acordes con otra numeración:
+
+| Calidad    | `p−1` | `p` | `p+1` |
+| ---------- | ----- | --- | ----- |
+| Mayor      | VI    | III | VII   |
+| Menor      | iv    | i   | v     |
+| Disminuido |       | ii° |       |
+
+### Función armónica
+
+La función decide el color. Los acordes ajenos a la tonalidad quedan en gris.
+
+| Función      | Color    | Modo mayor | Modo menor  |
+| ------------ | -------- | ---------- | ----------- |
+| Tónica       | Azul     | I, iii, vi | i, III      |
+| Subdominante | Amarillo | ii, IV     | ii°, iv, VI |
+| Dominante    | Rojo     | V, vii°    | v, VII      |
+
+## Movimientos entre grados
+
+Son conexiones dirigidas que se recalculan con cada tonalidad: 16 en mayor y 18 en menor. La escena dibuja solo las que salen del acorde seleccionado, y el panel las lista en «Suele ir a».
+
+| Desde | Hacia, en mayor |     | Desde | Hacia, en menor |
+| ----- | --------------- | --- | ----- | --------------- |
+| I     | IV, V, vi       |     | i     | iv, v, VI, VII  |
+| ii    | V, vii°         |     | ii°   | v               |
+| iii   | vi, IV          |     | III   | VI, iv          |
+| IV    | I, V, ii        |     | iv    | i, v, ii°, VII  |
+| V     | I, vi           |     | v     | i, VI           |
+| vi    | ii, IV          |     | VI    | ii°, iv, VII    |
+| vii°  | I, iii          |     | VII   | III, i          |
+
+## Ejemplo: C mayor
+
+C mayor está en la posición 0, así que sus acordes ocupan las posiciones 11, 0 y 1.
+
+| Grado | Acorde | Nodo           | Función      | Va hacia |
+| ----- | ------ | -------------- | ------------ | -------- |
+| I     | C      | `major-0`      | Tónica       | F, G, Am |
+| ii    | Dm     | `minor-11`     | Subdominante | G, B°    |
+| iii   | Em     | `minor-1`      | Tónica       | Am, F    |
+| IV    | F      | `major-11`     | Subdominante | C, G, Dm |
+| V     | G      | `major-1`      | Dominante    | C, Am    |
+| vi    | Am     | `minor-0`      | Tónica       | Dm, F    |
+| vii°  | B°     | `diminished-0` | Dominante    | C, Em    |
+
+La progresión I–vi–ii–V–I recorre C, Am, Dm, G y C, siempre por movimientos del grafo. En A menor los nodos son los mismos: Am pasa a ser i y C pasa a ser III.
+
+## Límites
+
+- **Menor natural.** El quinto grado es menor (v). No aparece el V mayor de la menor armónica, que es frecuente en la práctica: en A menor, E en lugar de Em.
+- **Movimientos habituales, no reglas.** Que falte una conexión no significa que esa progresión sea incorrecta.
+- **Los disminuidos no son tónica.** Se puede elegir una tonalidad mayor o menor, no una basada en un acorde disminuido.
+- **Función simplificada.** Cada grado tiene una sola función, aunque iii, vi y VI cambian de papel según el contexto.
+- **Solo tríadas.** No hay séptimas, dominantes secundarias ni acordes prestados.

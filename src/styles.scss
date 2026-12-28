@@ -1,0 +1,66 @@
+@import '@fontsource-variable/jost/wght.css';
+
+/* Los colores repiten los de src/app/design-tokens.ts */
+:root {
+  --paper: #d9e3e8;
+  --panel: #f3f7f8;
+  --ink: #1a2342;
+  --ink-soft: #46546b;
+  --line: #8fa2ae;
+  --idle: #a9b9c3;
+  --tonic: #2348c4;
+  --on-tonic: #ffffff;
+  --subdominant: #f0b429;
+  --on-subdominant: #1a2342;
+  --dominant: #cf2f45;
+  --on-dominant: #ffffff;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 1rem/1.45 'Jost Variable',
+    'Futura',
+    'Century Gothic',
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

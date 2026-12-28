@@ -1,0 +1,70 @@
+/** Contrato común entre la teoría musical, la escena 3D y la interfaz. */
+
+export type ChordQuality = 'major' | 'minor' | 'diminished';
+export type KeyMode = 'major' | 'minor';
+export type HarmonicFunction = 'tonic' | 'subdominant' | 'dominant';
+export type NoteNaming = 'letters' | 'solfege';
+
+/** Posición en el círculo de quintas, en sentido horario: 0 = Do, 1 = Sol … 11 = Fa. */
+export type CirclePosition = number;
+
+/** `major-0`, `minor-3`, `diminished-11`… */
+export type NodeId = `${ChordQuality}-${number}`;
+
+/** Un acorde del círculo. Los tres de una misma posición comparten armadura:
+ *  en la posición 0 están C, Am y B°. */
+export interface ChordNode {
+  readonly id: NodeId;
+  readonly quality: ChordQuality;
+  readonly position: CirclePosition;
+}
+
+/**
+ * - `fifth`: vecinos en el círculo (mayor-mayor y menor-menor).
+ * - `relative`: mayor y su relativa menor.
+ * - `leading`: disminuido de sensible y el mayor en el que resuelve.
+ */
+export type StructuralEdgeKind = 'fifth' | 'relative' | 'leading';
+
+export interface StructuralEdge {
+  readonly kind: StructuralEdgeKind;
+  readonly source: NodeId;
+  readonly target: NodeId;
+}
+
+/** Tonalidad: `position` es la del círculo, así que C mayor y A menor son ambas 0. */
+export interface MusicalKey {
+  readonly position: CirclePosition;
+  readonly mode: KeyMode;
+}
+
+export interface ScaleDegree {
+  readonly nodeId: NodeId;
+  /** 1 a 7 */
+  readonly degree: number;
+  /** I, ii, iii, IV, V, vi, vii° en mayor; i, ii°, III, iv, v, VI, VII en menor natural. */
+  readonly numeral: string;
+  readonly harmonicFunction: HarmonicFunction;
+}
+
+/** Movimiento habitual de un grado a otro dentro de la tonalidad (dirigido). */
+export interface DegreeEdge {
+  readonly source: NodeId;
+  readonly target: NodeId;
+}
+
+export interface CircleGraph {
+  readonly nodes: readonly ChordNode[];
+  readonly edges: readonly StructuralEdge[];
+}
+
+/** Todo lo que la escena necesita para pintar un estado. Es inmutable. */
+export interface SceneState {
+  readonly key: MusicalKey;
+  /** Siempre 7, ordenados por grado. */
+  readonly degrees: readonly ScaleDegree[];
+  readonly degreeEdges: readonly DegreeEdge[];
+  readonly selectedId: NodeId;
+  /** Nombre visible de los 36 nodos, ya escrito según tonalidad y notación. */
+  readonly labels: ReadonlyMap<NodeId, string>;
+}

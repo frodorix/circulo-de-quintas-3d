@@ -1,0 +1,22 @@
+<h1 class="visually-hidden">Círculo de quintas en 3D</h1>
+
+<main class="layout">
+  <section class="stage" aria-label="Grafo tridimensional">
+    <!-- three.js viaja en un chunk aparte para que el panel aparezca antes -->
+    @defer (on immediate) {
+      <app-graph-canvas
+        #canvas
+        [graph]="store.graph()"
+        [state]="store.sceneState()"
+        (selectNode)="store.select($event)"
+      />
+      <button type="button" class="reset" (click)="canvas.resetView()">Centrar vista</button>
+    } @placeholder {
+      <p class="notice">Preparando el círculo…</p>
+    } @error {
+      <p class="notice">No se pudo cargar la vista 3D. Revisa tu conexión y recarga la página.</p>
+    }
+  </section>
+
+  <app-key-panel class="panel" />
+</main>

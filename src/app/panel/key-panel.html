@@ -1,0 +1,128 @@
+<div class="key">
+  <label class="visually-hidden" for="key-select">Tonalidad</label>
+  <select id="key-select" (change)="changeKey($event)">
+    @for (option of store.keyOptions(); track option.position) {
+      <option [value]="option.position" [selected]="option.position === store.key().position">
+        {{ option.label }}
+      </option>
+    }
+  </select>
+  <div class="switch" role="group" aria-label="Modo">
+    <button
+      type="button"
+      [attr.aria-pressed]="store.key().mode === 'major'"
+      (click)="store.setMode('major')"
+    >
+      Mayor
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="store.key().mode === 'minor'"
+      (click)="store.setMode('minor')"
+    >
+      Menor
+    </button>
+  </div>
+</div>
+
+<div class="degrees" role="group" aria-label="Grados de la tonalidad">
+  @for (degree of store.degrees(); track degree.degree) {
+    <button
+      type="button"
+      class="degree {{ degree.harmonicFunction }}"
+      [attr.aria-pressed]="degree.nodeId === store.selectedId()"
+      (click)="store.select(degree.nodeId)"
+    >
+      <span class="numeral">{{ degree.numeral }}</span>
+      <span class="name">{{ store.labels().get(degree.nodeId) }}</span>
+    </button>
+  }
+</div>
+
+<section class="chord" aria-live="polite">
+  <div class="chord-head">
+    <h2>{{ selectedLabel() }}</h2>
+    <p>
+      {{ store.selectedNotes().join(' ') }}<br />
+      @if (store.selectedDegree(); as degree) {
+        Grado {{ degree.numeral }}, función de {{ functionNames[degree.harmonicFunction] }}
+      } @else {
+        Fuera de {{ store.keyName() }}
+      }
+    </p>
+  </div>
+
+  @if (store.nextDegrees().length) {
+    <div class="next">
+      <h3 id="next-title">Suele ir a</h3>
+      <div role="group" aria-labelledby="next-title">
+        @for (degree of store.nextDegrees(); track degree.degree) {
+          <button
+            type="button"
+            class="next-chord {{ degree.harmonicFunction }}"
+            (click)="store.select(degree.nodeId)"
+          >
+            {{ store.labels().get(degree.nodeId) }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (canBecomeTonic()) {
+    <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
+      Usar {{ selectedLabel() }} como tónica
+    </button>
+  }
+</section>
+
+<dl class="legend">
+  @for (fn of functions; track fn) {
+    <div>
+      <dt><span class="swatch {{ fn }}"></span>{{ functionNames[fn] }}</dt>
+      <dd>{{ functionHints[fn] }}</dd>
+    </div>
+  }
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /></svg>esfera
+    </dt>
+    <dd>mayor</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" /></svg
+      >cubo
+    </dt>
+    <dd>menor</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 19 18H1Z" /></svg>pirámide
+    </dt>
+    <dd>disminuido</dd>
+  </div>
+</dl>
+
+<div class="settings">
+  <div class="switch" role="group" aria-label="Nombres de las notas">
+    @for (naming of namings; track naming.value) {
+      <button
+        type="button"
+        [attr.aria-pressed]="store.naming() === naming.value"
+        (click)="store.setNaming(naming.value)"
+      >
+        {{ naming.label }}
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    class="sound"
+    role="switch"
+    [attr.aria-checked]="store.sound()"
+    (click)="store.toggleSound()"
+  >
+    {{ store.sound() ? 'Con sonido' : 'Sin sonido' }}
+  </button>
+</div>
