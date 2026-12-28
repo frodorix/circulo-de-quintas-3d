@@ -5,6 +5,8 @@ const ATTACK = 0.01;
 const DECAY = 1.6;
 const SILENCE = 0.0001;
 const NOTE_GAIN = 0.09;
+/** Segundos entre cuerdas de un rasgueo. */
+const STRUM_GAP = 0.028;
 
 interface PlayingChord {
   readonly output: GainNode;
@@ -20,8 +22,17 @@ export class ChordPlayer {
 
   /** @param pitchClasses semitonos 0-11, con la fundamental primero. */
   play(pitchClasses: number[]): void {
+    if (pitchClasses.length > 0) this.sound(voicing(pitchClasses), 0);
+  }
+
+  /** Toca notas MIDI exactas de grave a aguda, como un rasgueo. */
+  strum(midi: readonly number[]): void {
+    this.sound(midi, STRUM_GAP);
+  }
+
+  private sound(notes: readonly number[], gap: number): void {
     const context = this.ensureContext();
-    if (!context || !this.destination || pitchClasses.length === 0) {
+    if (!context || !this.destination || notes.length === 0) {
       return;
     }
     if (context.state !== 'running') {
@@ -34,10 +45,11 @@ export class ChordPlayer {
 
     const output = context.createGain();
     output.connect(this.destination);
-    const notes = voicing(pitchClasses);
     // Más notas, cada una más suave: el volumen total no cambia.
     output.gain.value = Math.sqrt(4 / Math.max(4, notes.length));
-    const oscillators = notes.flatMap((midi) => this.startNote(context, output, midi, now));
+    const oscillators = notes.flatMap((midi, index) =>
+      this.startNote(context, output, midi, now + index * gap),
+    );
     oscillators[oscillators.length - 1].onended = () => output.disconnect();
     this.current = { output, oscillators };
   }

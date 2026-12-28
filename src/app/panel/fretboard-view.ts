@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LAST_ZONE_START, STANDARD_TUNING, locateNotes } from '../core/guitar/fretboard';
-import { FretboardStore } from '../core/guitar/fretboard.store';
+import { Voicing, findVoicings, voicingKey } from '../core/guitar/voicings';
+import { ChordDiagram } from './chord-diagram';
+import { LAST_ZONE_START, STANDARD_TUNING, ZONE_SIZE, locateNotes } from '../core/guitar/fretboard';
+import { FretboardStore, NeckView } from '../core/guitar/fretboard.store';
 import { KeyMode } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
-import { NoteSet, chordScale } from '../core/theory/chord-scale';
+import { NamedScale, chordScale } from '../core/theory/chord-scale';
 import { parseNodeId } from '../core/theory/harmony';
-import { FifthsPitch, pitchName } from '../core/theory/pitch';
+import { FifthsPitch, pitchClass, pitchName } from '../core/theory/pitch';
 
 const FRET_WIDTH = 64;
 const STRING_GAP = 38;
@@ -14,9 +16,17 @@ const TOP = 22;
 const MARGIN = 28;
 const INLAYS = [3, 5, 7, 9, 12, 15];
 
+/** Nombre de cada escala y de la menor que comparte sus notas. */
+const SCALE_NAMES: Record<NamedScale, { name: string; parent: string }> = {
+  phrygianDominant: { name: 'frigia dominante', parent: 'armónica' },
+  altered: { name: 'alterada', parent: 'melódica' },
+  lydianDominant: { name: 'lidia dominante', parent: 'melódica' },
+};
+
 /** Qué tocar en la guitarra sobre el acorde elegido. */
 @Component({
   selector: 'app-fretboard-view',
+  imports: [ChordDiagram],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fretboard-view.html',
   styleUrl: './fretboard-view.scss',
@@ -25,7 +35,8 @@ export class FretboardView {
   private readonly harmony = inject(HarmonyStore);
   protected readonly store = inject(FretboardStore);
 
-  protected readonly noteSets: readonly { value: NoteSet; label: string }[] = [
+  protected readonly views: readonly { value: NeckView; label: string }[] = [
+    { value: 'voicing', label: 'Acorde' },
     { value: 'arpeggio', label: 'Arpegio' },
     { value: 'pentatonic', label: 'Pentatónica' },
     { value: 'scale', label: 'Escala' },
@@ -36,14 +47,58 @@ export class FretboardView {
     () => this.harmony.selectedDegree()?.harmonicFunction ?? 'outside',
   );
 
-  private readonly result = computed(() =>
-    chordScale(
+  private readonly result = computed(() => {
+    const view = this.store.view();
+    return chordScale(
       parseNodeId(this.harmony.selectedId()),
       this.harmony.key(),
-      this.store.noteSet(),
-      this.harmony.selectedIntervals(),
-    ),
+      view === 'voicing' ? 'arpeggio' : view,
+      this.harmony.selectedShape(),
+    );
+  });
+
+  private readonly voicings = computed(() =>
+    findVoicings(this.harmony.selectedRoot(), this.harmony.selectedIntervals()),
   );
+
+  /** La forma elegida o, tras cambiar de acorde, la que queda más cerca de la mano. */
+  private readonly voicing = computed(() => {
+    const { root, inversions } = this.voicings();
+    const { key, position } = this.store.picked();
+    const same = [...root, ...inversions].find((option) => voicingKey(option) === key);
+    const distance = (option: Voicing) => Math.abs(option.position - position);
+    return same ?? [...root].sort((a, b) => distance(a) - distance(b))[0];
+  });
+
+  protected readonly shapeGroups = computed(() => {
+    const { root, inversions } = this.voicings();
+    const current = this.voicing();
+    const describe = (voicing: Voicing) => ({
+      voicing,
+      key: voicingKey(voicing),
+      caption:
+        voicing.bass !== 0
+          ? this.chordName(voicing)
+          : voicing.position === 0
+            ? 'Abierto'
+            : `Traste ${voicing.position}`,
+      active: voicing === current,
+    });
+    return [
+      { title: 'Formas', shapes: root.map(describe) },
+      { title: 'Con otra nota en el bajo', shapes: inversions.map(describe) },
+    ].filter(({ shapes }) => shapes.length > 0);
+  });
+
+  protected pick(voicing: Voicing): void {
+    this.store.pickVoicing(voicing);
+    this.harmony.strum(voicing.midi);
+  }
+
+  private chordName({ bass }: Voicing): string {
+    const label = this.harmony.labels().get(this.harmony.selectedId()) ?? '';
+    return bass === 0 ? label : `${label}/${this.name(this.harmony.selectedRoot() + bass)}`;
+  }
 
   protected readonly hasColor = computed(() =>
     this.result().notes.some((note) => note.role === 'color'),
@@ -51,22 +106,57 @@ export class FretboardView {
 
   /** Resumen en palabras: sirve de leyenda y a quien no ve el dibujo. */
   protected readonly summary = computed(() => {
-    const { tonic, mode, notes } = this.result();
+    const { tonic, mode, notes, named } = this.result();
+    if (this.store.view() === 'voicing') return this.voicingSummary(this.voicing());
     const list = (pitches: FifthsPitch[]) => pitches.map((pitch) => this.name(pitch)).join(' ');
     return {
-      title: this.title(tonic, mode),
+      title: named ? `Escala ${SCALE_NAMES[named.scale].name}` : this.title(tonic, mode),
+      hint: named
+        ? `Son las notas de ${this.name(named.parent)} menor ${SCALE_NAMES[named.scale].parent}`
+        : '',
       notes: list(notes.map((note) => note.pitch)),
+      omitted: '',
       caution: list(notes.filter((note) => note.caution).map((note) => note.pitch)),
-      changes: notes
-        .filter((note) => note.replaces !== null)
-        .map((note) => `${this.name(note.replaces!)} pasa a ${this.name(note.pitch)}`)
-        .join(', '),
+      changes: named
+        ? ''
+        : notes
+            .filter((note) => note.replaces !== null)
+            .map((note) => `${this.name(note.replaces!)} pasa a ${this.name(note.pitch)}`)
+            .join(', '),
+      outside: named
+        ? list(notes.filter((note) => note.replaces !== null).map((note) => note.pitch))
+        : '',
     };
   });
 
+  private voicingSummary(voicing: Voicing) {
+    const byClass = new Map(
+      this.result().notes.map((note) => [pitchClass(note.pitch), note.pitch] as const),
+    );
+    const root = this.harmony.selectedRoot();
+    return {
+      title: this.chordName(voicing),
+      notes: `${voicingKey(voicing).replaceAll('-', ' ')} (de la sexta a la primera cuerda)`,
+      hint: `Suena ${voicing.midi.map((midi) => this.name(byClass.get(midi % 12)!)).join(' ')}`,
+      omitted: voicing.omitted.map((step) => this.name(root + step)).join(' '),
+      caution: '',
+      changes: '',
+      outside: '',
+    };
+  }
+
+  /** Trastes a la vista: con una forma elegida, los que ella ocupa. */
+  protected readonly span = computed(() => {
+    if (this.store.view() !== 'voicing' || this.store.wholeNeck()) {
+      return { first: this.store.firstFret(), last: this.store.lastFret() };
+    }
+    const first = this.voicing().position;
+    return { first, last: first + ZONE_SIZE - 1 };
+  });
+
   protected readonly board = computed(() => {
-    const first = this.store.firstFret();
-    const last = this.store.lastFret();
+    const { first, last } = this.span();
+    const voicing = this.store.view() === 'voicing' ? this.voicing() : null;
     const count = last - first + 1;
     const mirrored = this.store.leftHanded();
     const width = MARGIN + count * FRET_WIDTH;
@@ -85,7 +175,7 @@ export class FretboardView {
       strings: STANDARD_TUNING.map((pitch, index) => ({
         y: TOP + index * STRING_GAP,
         thickness: 1 + index * 0.4,
-        name: this.name(pitch),
+        name: voicing?.frets[index] === null ? '×' : this.name(pitch),
         nameX: mirrored ? width - 10 : 10,
       })),
       // Un traste termina en su barra; al aire, la barra es la cejuela.
@@ -98,19 +188,27 @@ export class FretboardView {
         x: center(fret),
         inlay: INLAYS.includes(fret),
       })),
-      notes: locateNotes(this.result().notes, first, last).map((note) => ({
-        ...note,
-        x: center(note.fret),
-        y: TOP + note.string * STRING_GAP,
-        name: this.name(note.pitch),
-        changed: note.replaces !== null,
+      barres: (voicing?.barres ?? []).map(({ fret, from, to }) => ({
+        x: center(fret) - 7,
+        y: TOP + from * STRING_GAP,
+        height: (to - from) * STRING_GAP,
       })),
+      notes: locateNotes(this.result().notes, first, last)
+        .filter((note) => !voicing || voicing.frets[note.string] === note.fret)
+        .map((note) => ({
+          ...note,
+          x: center(note.fret),
+          y: TOP + note.string * STRING_GAP,
+          name: this.name(note.pitch),
+          changed: note.replaces !== null,
+        })),
     };
   });
 
   private title(tonic: FifthsPitch, mode: KeyMode): string {
     const id = this.harmony.selectedId();
-    switch (this.store.noteSet()) {
+    switch (this.store.view()) {
+      case 'voicing':
       case 'arpeggio':
         return `Arpegio de ${this.harmony.labels().get(id)}`;
       case 'pentatonic':

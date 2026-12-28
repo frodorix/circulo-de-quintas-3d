@@ -35,7 +35,9 @@ Rutas relativas a `src/app/`.
 | `core/theory/chord-color.ts`           | Notas y nombre de cada color (7, 9, sus…) y cuáles ofrece cada acorde.                     |
 | `core/theory/chord-scale.ts`           | Arpegio, pentatónica y escala de cada acorde; notas de paso y notas que cambian.           |
 | `core/guitar/fretboard.ts`             | Dónde está cada nota en el mástil. Afinación estándar.                                     |
+| `core/guitar/voicings.ts`              | Busca formas tocables de un acorde y les asigna dedos.                                     |
 | `core/guitar/fretboard.store.ts`       | Zona, vista y mano. Se guarda en `localStorage` aparte del resto.                          |
+| `panel/chord-diagram.ts`               | Diagrama pequeño de una forma, con dedos numerados.                                        |
 | `panel/fretboard-view.ts`              | Dibujo del diapasón en SVG.                                                                |
 | `core/graph/circle-of-fifths.graph.ts` | `buildCircleGraph`: 36 nodos y 48 aristas fijas.                                           |
 | `core/harmony.store.ts`                | Tonalidad, selección, notación y sonido. Guarda en `localStorage` todo menos la selección. |
@@ -86,17 +88,18 @@ Para cambiar los movimientos entre grados basta con editar `MOVES` en `harmony.t
 
 ### Añadir un color de acorde
 
-Ejemplo: 7♭9.
+Ejemplo: 13♭9.
 
-1. Añade `'7♭9'` a `ChordColor` en `graph.model.ts`.
-2. En `chord-color.ts`, da sus notas en `INTERVALS`, en quintas desde la fundamental: `[0, 4, 1, -2, -5]`.
-3. Inclúyelo en la familia que corresponda dentro de `colorChoices` y, si resuelve como dominante, en `isDominantColor`.
+1. Añade `'13♭9'` a `ChordColor` en `graph.model.ts`.
+2. En `chord-color.ts`, da sus notas en `INTERVALS`, en quintas desde la fundamental: `[0, 4, 1, -2, -5, 3]`.
+3. Inclúyelo en la familia que corresponda dentro de `colorChoices`. Si es alterado, va en `ALTERED` y necesita escala en `ALTERED_SCALES`; las escalas se definen en `NAMED_SCALES` (`chord-scale.ts`).
+4. Añádelo a la lista `COLORS` de `voicings.spec.ts`, que comprueba que tenga formas tocables en las doce fundamentales.
 
-El nombre, el sonido, los satélites y el diapasón salen de ahí. Las pruebas de `chord-color.spec.ts` comprueban que la escala siga teniendo siete notas en todas las tonalidades.
+El nombre, el sonido, los satélites, el diapasón y las formas de guitarra salen de ahí.
 
 ### Otra afinación u otro instrumento de cuerda
 
-`locateNotes` recibe la afinación como último argumento, de la cuerda aguda a la grave y en la línea de quintas (`STANDARD_TUNING` es E B G D A E). Para ofrecer varias, guarda la elegida en `FretboardStore` y pásala desde `FretboardView`, que calcula las filas a partir de ella.
+`locateNotes` recibe la afinación como último argumento, de la cuerda aguda a la grave y en la línea de quintas (`STANDARD_TUNING` es E B G D A E). Para ofrecer varias, guarda la elegida en `FretboardStore` y pásala desde `FretboardView`, que calcula las filas a partir de ella. `voicings.ts` tiene además sus notas al aire en `OPEN_STRINGS`, que habría que cambiar a la vez.
 
 ### Cambiar la geometría
 

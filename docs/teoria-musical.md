@@ -130,7 +130,31 @@ Un C9 ocupa el mismo lugar que C en el círculo, así que los colores no crean n
 - Con 7, 9 o 13, la flecha hacia el acorde una quinta por debajo se engrosa (G7 → C). Con m7♭5 y °7, la del acorde un semitono por encima (Bm7♭5 → C).
 - Un sus no tiene tercera: primero resuelve en su propia tríada, que se dibuja como un bucle alrededor del nodo.
 
+### Alterados
+
+Se ofrecen en los acordes que actúan como dominantes. Traen notas de fuera a propósito, así que usan su propia escala en lugar de la de la tonalidad:
+
+| Color     | Escala           | Mismas notas que, sobre G |
+| --------- | ---------------- | ------------------------- |
+| 7♭9       | Frigia dominante | C menor armónica          |
+| 7♯9, 7♯5  | Alterada         | A♭ menor melódica         |
+| 7♭5, 7♯11 | Lidia dominante  | D menor melódica          |
+
+En ellas solo se marca «de paso» la cuarta justa, que choca con la tercera: las demás tensiones son lo que se busca.
+
 El color elegido se conserva al recorrer la progresión y se borra al cambiar de tonalidad.
+
+## Formas en la guitarra
+
+`findVoicings` no usa un diccionario: prueba las combinaciones de trastes y se queda con las que cumplen estas reglas.
+
+- Suenan al menos cuatro cuerdas y como mucho hay una muda en medio.
+- Abarcan cuatro trastes o menos. Las cuerdas al aire solo se mezclan con los cuatro primeros.
+- Se tocan con cuatro dedos, contando la cejilla y la media cejilla.
+- Están todas las notas del acorde. Con cuatro o más se puede omitir la quinta justa y, en un 13, también la novena.
+- La ♯9 queda por encima de la tercera mayor.
+
+Después las ordena por comodidad y elige las mejores de cada zona y cuerda de bajo. La digitación es una propuesta: hay acordes que mucha gente toca con otros dedos.
 
 ## Ejemplo: C mayor
 
@@ -154,4 +178,4 @@ La progresión I–vi–ii–V–I recorre C, Am, Dm, G y C, siempre por movimie
 - **Movimientos habituales, no reglas.** Que falte una conexión no significa que esa progresión sea incorrecta.
 - **Los disminuidos no son tónica.** Se puede elegir una tonalidad mayor o menor, no una basada en un acorde disminuido.
 - **Función simplificada.** Cada grado tiene una sola función, aunque iii, vi y VI cambian de papel según el contexto.
-- **Colores habituales.** No hay alteraciones (7♭9, 7♯5…), ni inversiones, ni acordes con bajo distinto.
+- **Alteraciones de una en una.** No hay combinaciones como 7♯5♯9 ni 13♭9. El bajo alternativo es siempre una nota del acorde (C/E), no una ajena.

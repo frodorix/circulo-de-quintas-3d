@@ -4,6 +4,28 @@ import { FifthsPitch, mod, pitchClass } from './pitch';
 
 export type NoteSet = 'arpeggio' | 'pentatonic' | 'scale';
 
+/** Escalas de los acordes alterados. */
+export type NamedScale = 'phrygianDominant' | 'altered' | 'lydianDominant';
+
+/** En quintas desde la fundamental; `parent` es la menor de la que sale cada una. */
+const NAMED_SCALES: Record<
+  NamedScale,
+  { readonly steps: readonly number[]; readonly parent: number }
+> = {
+  phrygianDominant: { steps: [0, -5, 4, -1, 1, -4, -2], parent: -1 },
+  altered: { steps: [0, -5, 9, 4, -6, 8, -2], parent: -5 },
+  lydianDominant: { steps: [0, 2, 4, 6, 1, 3, -2], parent: 1 },
+};
+
+const FOURTH = 5;
+
+export interface ChordShape {
+  /** Notas del acorde, en quintas desde la fundamental. */
+  readonly intervals: readonly number[];
+  /** Escala fija, si el color la pide. */
+  readonly scale?: NamedScale;
+}
+
 export interface ScaleNote {
   readonly pitch: FifthsPitch;
   /** `color`: añadida a la tríada, como la séptima. */
@@ -18,6 +40,8 @@ export interface ChordScale {
   /** Escala de la que salen las notas, p. ej. C menor. */
   readonly tonic: FifthsPitch;
   readonly mode: KeyMode;
+  /** Escala de un acorde alterado y la tónica de la menor equivalente. */
+  readonly named?: { readonly scale: NamedScale; readonly parent: FifthsPitch };
   /** Notas ordenadas desde la fundamental del acorde. */
   readonly notes: readonly ScaleNote[];
 }
@@ -69,14 +93,14 @@ function chooseBase(node: ChordNode, chord: readonly FifthsPitch[], home: Base):
 }
 
 /**
- * Notas para tocar sobre un acorde dentro de una tonalidad. `intervals` son las
- * notas del acorde en quintas desde la fundamental; por defecto, la tríada.
+ * Notas para tocar sobre un acorde dentro de una tonalidad. `shape` describe el
+ * color del acorde; por defecto, la tríada.
  */
 export function chordScale(
   node: ChordNode,
   key: MusicalKey,
   set: NoteSet,
-  intervals?: readonly number[],
+  shape?: ChordShape,
 ): ChordScale {
   const homeBase: Base = { tonic: chordRoot(parseNodeId(keyTonicId(key)), key), mode: key.mode };
   const home = scalePitches(homeBase);
@@ -86,23 +110,29 @@ export function chordScale(
   const root = contextualRoot(node, key);
   const respell = chordRoot(node, key) - root;
   const core = triad(node.quality, root);
-  const chord = intervals ? intervals.map((interval) => root + interval) : core;
+  const chord = shape ? shape.intervals.map((interval) => root + interval) : core;
   const coreClasses = new Set(core.map(pitchClass));
   const chordClasses = new Set(chord.map(pitchClass));
 
   // La tercera cuenta aunque un sus la omita: sigue siendo parte de la escala.
-  const shape = [...new Set([...core, ...chord])];
-  let base = chooseBase(node, shape, homeBase);
+  const full = [...new Set([...core, ...chord])];
+  let base = chooseBase(node, full, homeBase);
+  const named = set === 'scale' ? shape?.scale : undefined;
   let pitches: FifthsPitch[];
   if (set === 'arpeggio') {
     pitches = [...chord];
   } else if (set === 'pentatonic') {
     pitches = PENTATONIC[node.quality].map((offset) => root + offset);
+  } else if (named) {
+    // Se respeta la grafía del acorde: D♭ en G7♭5, C♯ en G7♯11.
+    pitches = NAMED_SCALES[named].steps.map(
+      (step) => chord.find((pitch) => sameSound(pitch, root + step)) ?? root + step,
+    );
   } else {
-    pitches = fitScale(base, shape);
+    pitches = fitScale(base, full);
     if (pitches.length < 7) {
       base = ownBase(node, root);
-      pitches = fitScale(base, shape);
+      pitches = fitScale(base, full);
     }
   }
 
@@ -115,7 +145,9 @@ export function chordScale(
       const inChord = chordClasses.has(note);
       return {
         pitch:
-          inChord || coreClasses.has(note) || ownScale || set !== 'scale' ? pitch + respell : pitch,
+          inChord || coreClasses.has(note) || ownScale || named || set !== 'scale'
+            ? pitch + respell
+            : pitch,
         role:
           height(pitch) === 0
             ? 'root'
@@ -124,14 +156,22 @@ export function chordScale(
               : coreClasses.has(note)
                 ? 'chord'
                 : 'color',
-        caution: !inChord && chordClasses.has(mod(note - 1, 12)),
+        // En un alterado la tensión es el objetivo: solo se evita la cuarta justa.
+        caution:
+          !inChord && (named ? height(pitch) === FOURTH : chordClasses.has(mod(note - 1, 12))),
         replaces: homeClasses.has(note)
           ? null
           : (home.find((other) => letter(other) === letter(pitch)) ?? null),
       };
     });
+  if (named) {
+    const parent = chordRoot(node, key) + NAMED_SCALES[named].parent;
+    return { ...homeBase, named: { scale: named, parent }, notes };
+  }
   return { tonic: ownScale ? base.tonic + respell : base.tonic, mode: base.mode, notes };
 }
+
+const sameSound = (a: FifthsPitch, b: FifthsPitch) => pitchClass(a) === pitchClass(b);
 
 /** Las notas del acorde desplazan a las de su misma letra o su mismo sonido. */
 function fitScale(base: Base, chord: readonly FifthsPitch[]): FifthsPitch[] {

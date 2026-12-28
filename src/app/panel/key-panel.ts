@@ -8,6 +8,7 @@ import {
 } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
 import { FretboardView } from './fretboard-view';
+import { isAltered } from '../core/theory/chord-color';
 import { keyName } from '../core/theory/harmony';
 
 const FUNCTION_NAMES: Record<HarmonicFunction, string> = {
@@ -47,6 +48,18 @@ export class KeyPanel {
   protected readonly selectedTriad = computed(
     () => this.store.triadLabels().get(this.store.selectedId()) ?? '',
   );
+
+  protected readonly colorGroups = computed(() => {
+    const options = this.store.colorOptions();
+    return [
+      {
+        label: 'Color del acorde',
+        altered: false,
+        colors: options.filter((color) => !isAltered(color)),
+      },
+      { label: 'Colores alterados', altered: true, colors: options.filter(isAltered) },
+    ].filter(({ colors }) => colors.length > 0);
+  });
 
   protected colorName(color: ChordColor): string {
     return color === 'triad' ? 'Tríada' : color;

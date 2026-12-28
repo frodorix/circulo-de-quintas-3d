@@ -67,17 +67,22 @@
   </div>
 
   <div class="colors">
-    <div role="group" aria-label="Color del acorde">
-      @for (color of store.colorOptions(); track color) {
-        <button
-          type="button"
-          [attr.aria-pressed]="store.selectedColor() === color"
-          (click)="store.setColor(color)"
-        >
-          {{ colorName(color) }}
-        </button>
-      }
-    </div>
+    @for (group of colorGroups(); track group.label) {
+      <div role="group" [attr.aria-label]="group.label">
+        @if (group.altered) {
+          <span>Alterados</span>
+        }
+        @for (color of group.colors; track color) {
+          <button
+            type="button"
+            [attr.aria-pressed]="store.selectedColor() === color"
+            (click)="store.setColor(color)"
+          >
+            {{ colorName(color) }}
+          </button>
+        }
+      </div>
+    }
     <button type="button" class="sound" (click)="store.toggleSevenths()">
       {{ store.sevenths() ? 'Volver todo a tríadas' : 'Poner séptima a todo el círculo' }}
     </button>

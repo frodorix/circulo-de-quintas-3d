@@ -60,3 +60,26 @@ describe('Diapasón', () => {
     expect(element.querySelector('.position span')?.textContent).toBe('Trastes 7 a 11');
   });
 });
+
+describe('Formas del acorde', () => {
+  it('dibuja C abierto y propone la forma cercana al cambiar de acorde', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [App],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    });
+    const fixture = TestBed.createComponent(App);
+    const element = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const press = async (button: HTMLButtonElement) => {
+      button.click();
+      await fixture.whenStable();
+    };
+    const summary = () => element.querySelector('.summary')?.textContent;
+    await press(element.querySelector<HTMLButtonElement>('.sets button')!);
+    expect(summary()).toContain('x 3 2 0 1 0');
+    await press(element.querySelector<HTMLButtonElement>('.shapes [aria-label*="8-10-10-9-8-8"]')!);
+    await press(element.querySelectorAll<HTMLButtonElement>('.degree')[3]);
+    expect(summary()).toContain('x 8 10 10 10 8');
+  });
+});

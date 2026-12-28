@@ -1,9 +1,9 @@
-<div class="sets" role="group" aria-label="Notas que se muestran">
-  @for (option of noteSets; track option.value) {
+<div class="sets" role="group" aria-label="Qué ver en el mástil">
+  @for (option of views; track option.value) {
     <button
       type="button"
-      [attr.aria-pressed]="store.noteSet() === option.value"
-      (click)="store.setNoteSet(option.value)"
+      [attr.aria-pressed]="store.view() === option.value"
+      (click)="store.setView(option.value)"
     >
       {{ option.label }}
     </button>
@@ -14,6 +14,15 @@
 <p class="summary">
   <strong>{{ info.title }}</strong><br />
   {{ info.notes }}
+  @if (info.hint) {
+    <br />{{ info.hint }}
+  }
+  @if (info.omitted) {
+    <br />Omite: {{ info.omitted }}
+  }
+  @if (info.outside) {
+    <br />Fuera de la tonalidad: {{ info.outside }}
+  }
   @if (info.changes) {
     <br />Cambia: {{ info.changes }}
   }
@@ -32,9 +41,7 @@
     [attr.viewBox]="'0 0 ' + view.width + ' ' + view.height"
     [style.width.px]="store.wholeNeck() ? view.width : null"
     role="img"
-    [attr.aria-label]="
-      'Mástil, trastes ' + store.firstFret() + ' a ' + store.lastFret() + ': ' + info.notes
-    "
+    [attr.aria-label]="'Mástil, trastes ' + span().first + ' a ' + span().last + ': ' + info.notes"
   >
     @for (fret of view.frets; track fret.fret) {
       @if (fret.inlay) {
@@ -65,6 +72,15 @@
       />
       <text class="open" [attr.x]="string.nameX" [attr.y]="string.y + 5">{{ string.name }}</text>
     }
+    @for (barre of view.barres; track barre.x) {
+      <rect
+        class="barre"
+        [attr.x]="barre.x"
+        [attr.y]="barre.y"
+        width="14"
+        [attr.height]="barre.height"
+      />
+    }
     @for (note of view.notes; track note.string + '-' + note.fret) {
       <g
         class="note {{ note.role }}"
@@ -85,8 +101,27 @@
   </svg>
 </div>
 
+@if (store.view() === 'voicing') {
+  @for (group of shapeGroups(); track group.title) {
+    <div class="shapes" role="group" [attr.aria-label]="group.title">
+      <h3>{{ group.title }}</h3>
+      @for (shape of group.shapes; track shape.key) {
+        <button
+          type="button"
+          [attr.aria-pressed]="shape.active"
+          [attr.aria-label]="shape.caption + ': ' + shape.key"
+          (click)="pick(shape.voicing)"
+        >
+          <app-chord-diagram [voicing]="shape.voicing" [mirrored]="store.leftHanded()" />
+          {{ shape.caption }}
+        </button>
+      }
+    </div>
+  }
+}
+
 <div class="position">
-  @if (!store.wholeNeck()) {
+  @if (!store.wholeNeck() && store.view() !== 'voicing') {
     <button
       type="button"
       class="step"
@@ -135,7 +170,7 @@
       añadida
     </li>
   }
-  @if (store.noteSet() !== 'arpeggio') {
+  @if (store.view() === 'pentatonic' || store.view() === 'scale') {
     <li>
       <svg viewBox="0 0 20 20" class="note scale"><circle cx="10" cy="10" r="8" /></svg>de la escala
     </li>

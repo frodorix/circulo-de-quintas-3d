@@ -31,8 +31,9 @@ button {
 }
 
 .sets {
+  font-size: 0.95rem;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 3fr 3fr 4fr 3fr;
   border: 2px solid var(--ink);
 
   button[aria-pressed='true'] {
@@ -203,5 +204,36 @@ text {
   svg {
     width: 16px;
     height: 16px;
+  }
+}
+
+.barre {
+  fill: var(--fill);
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 0.4rem;
+
+  h3 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  button {
+    padding: 0.3rem 0.2rem 0.4rem;
+    border: 2px solid transparent;
+    font-size: 0.85rem;
+    line-height: 1.2;
+
+    &[aria-pressed='true'] {
+      --diagram-paper: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
   }
 }

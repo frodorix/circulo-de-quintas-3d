@@ -255,7 +255,13 @@
   div {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.3rem;
+
+    span {
+      width: 100%;
+      color: var(--ink-soft);
+    }
 
     button {
       min-width: 44px;

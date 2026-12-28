@@ -10,6 +10,8 @@ Sitio: <https://frodorix.github.io/circulo-de-quintas-3d/>
 - Pulsa un acorde, en la escena o en el panel, para oírlo, ver sus notas y saber a dónde suele ir. Las flechas continuas siguen en la tonalidad; las de trazos salen de ella o vuelven.
 - En un acorde plomo, el panel explica su papel (por ejemplo, «V/V dominante de G») y permite pasar a la tonalidad a la que lleva.
 - Cada acorde admite colores (7, 9, 13, 6, add9, sus2, sus4…). Las notas añadidas aparecen como satélites del nodo y en el diapasón. «Poner séptima a todo el círculo» los cambia todos a la vez.
+- La pestaña «Acorde» del diapasón enseña distintas formas de hacerlo: abiertas, con cejilla, en otras zonas y con otra nota en el bajo, con los dedos numerados. Al cambiar de acorde propone la forma más cercana.
+- Los acordes dominantes admiten además alteraciones: 7♭9, 7♯9, 7♭5, 7♯5 y 7♯11.
 - El diapasón muestra qué tocar en la guitarra sobre el acorde: arpegio, pentatónica o escala. La zona del mástil se mantiene al cambiar de acorde. Tiene vista completa (trastes 0 a 15) y modo para zurdos.
 - «Usar … como tónica» cambia a la tonalidad del acorde seleccionado. No aparece en los disminuidos.
 - Arrastra para girar la vista y usa la rueda del ratón o dos dedos para acercarla. «Centrar vista» vuelve al inicio.

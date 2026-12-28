@@ -6,7 +6,7 @@ import {
   MusicalKey,
   NodeId,
 } from '../graph/graph.model';
-import { chordScale } from './chord-scale';
+import { NamedScale, chordScale } from './chord-scale';
 import { diatonicDegrees } from './harmony';
 import { pitchClass } from './pitch';
 
@@ -19,6 +19,11 @@ const INTERVALS: Record<Exclude<ChordColor, 'triad'>, readonly number[]> = {
   '7': [0, 4, 1, -2],
   '9': [0, 4, 1, -2, 2],
   '13': [0, 4, 1, -2, 2, 3],
+  '7♭9': [0, 4, 1, -2, -5],
+  '7♯9': [0, 4, 1, -2, 9],
+  '7♭5': [0, 4, -6, -2],
+  '7♯5': [0, 4, 8, -2],
+  '7♯11': [0, 4, 1, -2, 6],
   m6: [0, -3, 1, 3],
   m7: [0, -3, 1, -2],
   m9: [0, -3, 1, -2, 2],
@@ -27,6 +32,9 @@ const INTERVALS: Record<Exclude<ChordColor, 'triad'>, readonly number[]> = {
   sus2: [0, 2, 1],
   sus4: [0, -1, 1],
 };
+
+/** Traen notas de fuera a propósito: se ofrecen en toda dominante. */
+const ALTERED: readonly ChordColor[] = ['7♭9', '7♯9', '7♭5', '7♯5', '7♯11'];
 
 const TRIADS: Record<ChordQuality, readonly number[]> = {
   major: [0, 4, 1],
@@ -49,9 +57,26 @@ export function colorSuffix(quality: ChordQuality, color: ChordColor): string {
   return color === 'triad' ? TRIAD_SUFFIX[quality] : color;
 }
 
+const ALTERED_SCALES: Partial<Record<ChordColor, NamedScale>> = {
+  '7♭9': 'phrygianDominant',
+  '7♯9': 'altered',
+  '7♯5': 'altered',
+  '7♭5': 'lydianDominant',
+  '7♯11': 'lydianDominant',
+};
+
+/** Escala propia de un acorde alterado; los demás usan la de la tonalidad. */
+export function alteredScale(color: ChordColor): NamedScale | undefined {
+  return ALTERED_SCALES[color];
+}
+
+export function isAltered(color: ChordColor): boolean {
+  return color in ALTERED_SCALES;
+}
+
 /** Con séptima menor sobre tríada mayor: el tritono pide resolver. */
 export function isDominantColor(color: ChordColor): boolean {
-  return color === '7' || color === '9' || color === '13';
+  return color === '7' || color === '9' || color === '13' || isAltered(color);
 }
 
 export function isSuspended(color: ChordColor): boolean {
@@ -93,7 +118,7 @@ export function colorChoices(
   if (node.quality === 'major') {
     const dominant = foreign ? actsAsDominant(roles.get(node.id) ?? []) : fits('7');
     seventh = dominant ? '7' : 'maj7';
-    family = dominant ? ['7', '9', '13'] : ['maj7', '6', 'add9', 'maj9'];
+    family = dominant ? ['7', '9', '13', ...ALTERED] : ['maj7', '6', 'add9', 'maj9'];
     family.push('sus2', 'sus4');
   } else if (node.quality === 'minor') {
     seventh = 'm7';
@@ -106,7 +131,9 @@ export function colorChoices(
     seventh,
     options: [
       'triad',
-      ...family.filter((color) => color === seventh || color === '°7' || fits(color)),
+      ...family.filter(
+        (color) => color === seventh || color === '°7' || isAltered(color) || fits(color),
+      ),
     ],
   };
 }

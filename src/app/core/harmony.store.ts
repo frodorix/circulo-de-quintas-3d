@@ -23,10 +23,12 @@ import {
   keyTonicId,
   parseNodeId,
 } from './theory/harmony';
+import { ChordShape } from './theory/chord-scale';
 import { chordRoles, leapEdges } from './theory/leaps';
 import {
   ColorChoices,
   addedIntervals,
+  alteredScale,
   colorChoices,
   colorIntervals,
   colorSuffix,
@@ -125,6 +127,12 @@ export class HarmonyStore {
   readonly selectedIntervals = computed(() =>
     colorIntervals(parseNodeId(this.selectedId()).quality, this.selectedColor()),
   );
+  /** Notas y escala del acorde elegido, con su color. */
+  readonly selectedShape = computed<ChordShape>(() => ({
+    intervals: this.selectedIntervals(),
+    scale: alteredScale(this.selectedColor()),
+  }));
+  readonly selectedRoot = computed(() => chordRoot(parseNodeId(this.selectedId()), this.key()));
   readonly resolvesInPlace = computed(() => isSuspended(this.selectedColor()));
 
   private readonly satellites = computed<ReadonlyMap<NodeId, readonly string[]>>(() => {
@@ -223,6 +231,11 @@ export class HarmonyStore {
     if (!this.colorOptions().includes(color)) return;
     this.chosenColors.update((colors) => new Map(colors).set(id, color));
     this.select(id);
+  }
+
+  /** Rasguea una forma concreta de guitarra, si el sonido está activo. */
+  strum(midi: readonly number[]): void {
+    if (this.sound()) this.player.strum(midi);
   }
 
   toggleSevenths(): void {

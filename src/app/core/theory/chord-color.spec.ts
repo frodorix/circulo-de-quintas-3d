@@ -1,5 +1,5 @@
 import { ChordColor, MusicalKey, NodeId } from '../graph/graph.model';
-import { addedIntervals, colorChoices, colorIntervals } from './chord-color';
+import { addedIntervals, alteredScale, colorChoices, colorIntervals } from './chord-color';
 import { chordScale } from './chord-scale';
 import { chordRoot, diatonicDegrees, nodeId, parseNodeId } from './harmony';
 import { chordRoles } from './leaps';
@@ -40,7 +40,7 @@ describe('colores de acorde', () => {
       'm7 m9 sus2 sus4',
       'm7 sus4',
       'maj7 6 add9 maj9 sus2',
-      '7 9 13 sus2 sus4',
+      '7 9 13 7♭9 7♯9 7♭5 7♯5 7♯11 sus2 sus4',
       'm7 m9 sus2 sus4',
       'm7♭5',
     ]);
@@ -54,6 +54,23 @@ describe('colores de acorde', () => {
     expect(choices('major-4', { position: 0, mode: 'minor' }).seventh).toBe('7');
   });
 
+  it('da a cada alterado su escala', () => {
+    const over = (color: ChordColor) => {
+      const { notes: scale, named } = chordScale(parseNodeId('major-1'), C_MAJOR, 'scale', {
+        intervals: colorIntervals('major', color),
+        scale: alteredScale(color),
+      });
+      return [
+        scale.map((note) => pitchName(note.pitch, 'letters')).join(' '),
+        pitchName(named!.parent, 'letters'),
+      ];
+    };
+    expect(over('7♭9')).toEqual(['G A♭ B C D E♭ F', 'C']);
+    expect(over('7♯9')).toEqual(['G A♭ A♯ B D♭ D♯ F', 'A♭']);
+    expect(over('7♯11')).toEqual(['G A B C♯ D E F', 'D']);
+    expect(notes('major-1', '7♯5')).toBe('G B D♯ F');
+  });
+
   it('mantiene siete notas en la escala y contiene el acorde con cualquier color', () => {
     for (const key of ALL_KEYS) {
       const roles = chordRoles(key);
@@ -63,7 +80,10 @@ describe('colores de acorde', () => {
           const { seventh, options } = colorChoices(node, key, roles);
           expect(options).toContain(seventh);
           for (const color of options) {
-            const scale = chordScale(node, key, 'scale', colorIntervals(quality, color)).notes;
+            const scale = chordScale(node, key, 'scale', {
+              intervals: colorIntervals(quality, color),
+              scale: alteredScale(color),
+            }).notes;
             const sounds = new Set(scale.map((note) => pitchClass(note.pitch)));
             expect(sounds.size).toBe(7);
             expect(scale).toHaveLength(7);
