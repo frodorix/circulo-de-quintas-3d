@@ -2,6 +2,23 @@
 
 export type ChordQuality = 'major' | 'minor' | 'diminished';
 export type KeyMode = 'major' | 'minor';
+/** Notas que se suman a la tríada o, en los sus, sustituyen a la tercera. */
+export type ChordColor =
+  | 'triad'
+  | '6'
+  | 'add9'
+  | 'maj7'
+  | 'maj9'
+  | '7'
+  | '9'
+  | '13'
+  | 'm6'
+  | 'm7'
+  | 'm9'
+  | 'm7♭5'
+  | '°7'
+  | 'sus2'
+  | 'sus4';
 export type HarmonicFunction = 'tonic' | 'subdominant' | 'dominant';
 export type NoteNaming = 'letters' | 'solfege';
 
@@ -87,6 +104,12 @@ export interface CircleGraph {
   readonly edges: readonly StructuralEdge[];
 }
 
+/** Nombre de un acorde partido en nota y tipo: C + maj7. */
+export interface ChordName {
+  readonly root: string;
+  readonly suffix: string;
+}
+
 /** Todo lo que la escena necesita para pintar un estado. Es inmutable. */
 export interface SceneState {
   readonly key: MusicalKey;
@@ -97,6 +120,12 @@ export interface SceneState {
   /** Papeles de los acordes ajenos a la tonalidad. */
   readonly roles: ReadonlyMap<NodeId, readonly ChordRole[]>;
   readonly selectedId: NodeId;
+  /** Notas añadidas a cada acorde con color; los que son tríada no aparecen. */
+  readonly satellites: ReadonlyMap<NodeId, readonly string[]>;
+  /** Destino en el que resuelve con más fuerza el acorde elegido. */
+  readonly strongTarget: NodeId | null;
+  /** Un sus resuelve primero en su propia tríada. */
+  readonly resolvesInPlace: boolean;
   /** Nombre visible de los 36 nodos, ya escrito según tonalidad y notación. */
-  readonly labels: ReadonlyMap<NodeId, string>;
+  readonly names: ReadonlyMap<NodeId, ChordName>;
 }

@@ -112,6 +112,12 @@ const SWAYS = [0.4, 0.55, 0.25, 0.75, 0.95, 1.2].flatMap((sway) => [sway, -sway]
 const TRAVEL_SECONDS = 1.5;
 const TRAVEL_LAPS = 2;
 
+/** Bucle de los sus: rodea el anillo y deja un hueco abajo a la derecha para la nota nueva. */
+const LOOP_RADIUS = 1.32;
+const LOOP_ARC = Math.PI * 1.45;
+const SATELLITE_START = -Math.PI / 5;
+const SATELLITE_STEP = Math.PI / 4;
+
 const UP = new Vector3(0, 1, 0);
 
 interface NodeView {
@@ -131,6 +137,16 @@ interface NodeView {
   targetScale: number;
 }
 
+/** Nota añadida a un acorde: una cuenta oscura sobre su borde. */
+interface SatelliteView {
+  readonly parent: NodeView;
+  /** Ángulo en pantalla, en radianes. */
+  readonly angle: number;
+  readonly bead: Mesh;
+  /** Solo se rotulan las del acorde elegido. */
+  readonly label: { readonly sprite: Sprite; readonly material: SpriteMaterial } | null;
+}
+
 interface EdgeView {
   readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
   readonly kind: StructuralEdgeKind;
@@ -145,6 +161,8 @@ interface ArcView {
   readonly sway: number;
   /** Los saltos fuera de la tonalidad van a trazos. */
   readonly dashed: boolean;
+  /** Grosor relativo: mayor en la resolución fuerte, menor si antes resuelve en sí mismo. */
+  readonly weight: number;
   readonly tube: Mesh<BufferGeometry, MeshBasicMaterial>;
   readonly arrow: Mesh;
   readonly traveler: Mesh;
@@ -174,6 +192,9 @@ export class GraphScene {
   private readonly arcGroup = new Group();
   private readonly ring = new Mesh(this.geometries.ring, this.inkMaterial);
   private arcs: ArcView[] = [];
+  private readonly loop = new Group();
+  private readonly satelliteGroup = new Group();
+  private satellites: SatelliteView[] = [];
 
   private state: SceneState | null = null;
   private selected: NodeView | null = null;
@@ -206,6 +227,9 @@ export class GraphScene {
     sun.position.set(-5, 9, 10);
     this.scene.add(new HemisphereLight('#ffffff', '#b9c4d2', 2.1), sun, this.arcGroup, this.ring);
     this.ring.visible = false;
+    this.loop.add(new Mesh(this.geometries.loop, this.inkMaterial), this.buildLoopArrow());
+    this.loop.visible = false;
+    this.scene.add(this.loop, this.satelliteGroup);
 
     this.buildNodes(graph);
     this.buildEdges(graph);
@@ -266,8 +290,12 @@ export class GraphScene {
         (view.prominent ? view.shape.active : view.shape.idle) *
         (id === state.selectedId ? SELECTED_SCALE : 1);
       view.targetColor.set(paint.fill);
+      const name = state.names.get(id);
+      // Con color, el tipo va en su propia línea: junto al nombre no se leería.
+      const stacked = state.satellites.has(id);
       view.labelMaterial.map = this.labels.get(
-        state.labels.get(id) ?? '',
+        stacked ? (name?.root ?? '') : `${name?.root}${name?.suffix}`,
+        stacked ? (name?.suffix ?? null) : null,
         numeral ?? null,
         paint.ink,
       );
@@ -282,9 +310,14 @@ export class GraphScene {
     this.targetSpin = nearestSpin(this.spin, state.key.position);
     this.selected = this.nodes.get(state.selectedId) ?? null;
     this.ring.visible = this.selected !== null;
+    this.loop.visible = state.resolvesInPlace;
+    this.rebuildSatellites(state);
 
     const sameArcs =
-      previous?.selectedId === state.selectedId && previous.degreeEdges === state.degreeEdges;
+      previous?.selectedId === state.selectedId &&
+      previous.degreeEdges === state.degreeEdges &&
+      previous.strongTarget === state.strongTarget &&
+      previous.resolvesInPlace === state.resolvesInPlace;
     if (!sameArcs) this.rebuildArcs(state);
 
     this.settling = true;
@@ -313,6 +346,7 @@ export class GraphScene {
     canvas.removeEventListener('webglcontextrestored', this.invalidate);
 
     this.clearArcs();
+    this.clearSatellites();
     for (const view of this.nodes.values()) {
       view.mesh.material.dispose();
       view.labelMaterial.dispose();
@@ -397,6 +431,7 @@ export class GraphScene {
         target,
         sway: this.chooseSway(source, target),
         dashed: edge.dashed,
+        weight: edge.target === state.strongTarget ? 1.9 : state.resolvesInPlace ? 0.6 : 1,
         tube,
         arrow,
         traveler,
@@ -465,6 +500,42 @@ export class GraphScene {
       home.x * sin + home.y * cos,
       home.z + targetAdvance,
     );
+  }
+
+  private buildLoopArrow(): Mesh {
+    const arrow = new Mesh(this.geometries.arrow, this.inkMaterial);
+    arrow.position.set(Math.cos(LOOP_ARC) * LOOP_RADIUS, Math.sin(LOOP_ARC) * LOOP_RADIUS, 0);
+    // El cono apunta hacia arriba: girarlo lo deja tangente al bucle.
+    arrow.rotation.z = LOOP_ARC;
+    return arrow;
+  }
+
+  private rebuildSatellites(state: SceneState): void {
+    this.clearSatellites();
+    for (const [id, notes] of state.satellites) {
+      const parent = this.nodes.get(id);
+      if (!parent) continue;
+      notes.forEach((note, index) => {
+        const bead = new Mesh(this.geometries.bead, this.inkMaterial);
+        this.satelliteGroup.add(bead);
+        let label: SatelliteView['label'] = null;
+        if (parent === this.selected) {
+          const material = createLabelMaterial();
+          material.map = this.labels.get(note, null, null, '#ffffff');
+          const sprite = new Sprite(material);
+          this.satelliteGroup.add(sprite);
+          label = { sprite, material };
+        }
+        const angle = SATELLITE_START - index * (label ? SATELLITE_STEP : SATELLITE_STEP * 0.7);
+        this.satellites.push({ parent, angle, bead, label });
+      });
+    }
+  }
+
+  private clearSatellites(): void {
+    for (const { label } of this.satellites) label?.material.dispose();
+    this.satellites = [];
+    this.satelliteGroup.clear();
   }
 
   private clearArcs(): void {
@@ -593,9 +664,11 @@ export class GraphScene {
     arc.curve = subCurve(full, start, base);
     arc.tube.geometry.dispose();
     arc.tube.geometry = arc.dashed
-      ? dashedTube(arc.curve)
-      : new TubeGeometry(arc.curve, 28, ARC_RADIUS, 8);
+      ? dashedTube(arc.curve, ARC_RADIUS * arc.weight)
+      : new TubeGeometry(arc.curve, 28, ARC_RADIUS * arc.weight, 8);
     arc.arrow.position.copy(basePoint);
+    const spread = Math.max(0.75, Math.sqrt(arc.weight));
+    arc.arrow.scale.set(spread, 1, spread);
     arc.arrow.quaternion.setFromUnitVectors(UP, tipPoint.sub(basePoint).normalize());
   }
 
@@ -613,8 +686,36 @@ export class GraphScene {
       this.ring.position.copy(mesh.position);
       this.ring.quaternion.copy(this.camera.quaternion);
       this.ring.scale.setScalar(scale * shape.ring);
+      this.loop.position.copy(mesh.position);
+      this.loop.quaternion.copy(this.camera.quaternion);
+      this.loop.scale.setScalar(scale * shape.ring);
     }
+    this.placeSatellites();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Van sobre el anillo del elegido o en el borde del nodo, siempre de cara a la cámara. */
+  private placeSatellites(): void {
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    const toCamera = new Vector3();
+    for (const { parent, angle, bead, label } of this.satellites) {
+      const { mesh, shape, scale } = parent;
+      const orbit = scale * (label ? shape.ring : shape.reach);
+      const size = label ? 0.3 : 0.11;
+      toCamera.subVectors(this.camera.position, mesh.position).normalize();
+      bead.position
+        .copy(mesh.position)
+        .addScaledVector(right, Math.cos(angle) * orbit)
+        .addScaledVector(up, Math.sin(angle) * orbit)
+        // Por delante del nodo, para que el anillo o una arista no la corten.
+        .addScaledVector(toCamera, label ? 0.25 : scale * 0.45);
+      bead.scale.setScalar(size);
+      if (label) {
+        label.sprite.position.copy(bead.position).addScaledVector(toCamera, size * 1.1);
+        label.sprite.scale.setScalar(size * 1.75);
+      }
+    }
   }
 
   // --- Encuadre ---
@@ -735,6 +836,8 @@ function createGeometries() {
     minor,
     diminished,
     ring: new TorusGeometry(1, 0.045, 10, 72),
+    loop: new TorusGeometry(LOOP_RADIUS, 0.05, 8, 56, LOOP_ARC),
+    bead: new SphereGeometry(1, 20, 14),
     rod: new CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0),
     dashes: createDashes(),
     arrow: new ConeGeometry(ARROW_RADIUS, ARROW_LENGTH, 18).translate(0, ARROW_LENGTH / 2, 0),
@@ -760,18 +863,13 @@ function createDashes(): BufferGeometry {
 }
 
 /** Trazos de largo parecido sea cual sea la longitud del arco. */
-function dashedTube(curve: QuadraticBezierCurve3): BufferGeometry {
+function dashedTube(curve: QuadraticBezierCurve3, radius: number): BufferGeometry {
   const count = Math.max(2, Math.round(curve.getLength() / DASH_PERIOD));
   const dashes = Array.from(
     { length: count },
     (_, index) =>
       // El último trazo llega hasta la punta de la flecha.
-      new TubeGeometry(
-        subCurve(curve, (index + 0.45) / count, (index + 1) / count),
-        4,
-        ARC_RADIUS,
-        6,
-      ),
+      new TubeGeometry(subCurve(curve, (index + 0.45) / count, (index + 1) / count), 4, radius, 6),
   );
   const merged = mergeGeometries(dashes);
   for (const dash of dashes) dash.dispose();

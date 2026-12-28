@@ -32,6 +32,7 @@ Rutas relativas a `src/app/`.
 | `core/theory/pitch.ts`                 | Notas como índice en la línea de quintas; nombre y semitono.                               |
 | `core/theory/harmony.ts`               | Notas y nombre de cada acorde, grados, funciones y movimientos.                            |
 | `core/theory/leaps.ts`                 | Papel de los acordes ajenos a la tonalidad y saltos hacia y desde ellos.                   |
+| `core/theory/chord-color.ts`           | Notas y nombre de cada color (7, 9, sus…) y cuáles ofrece cada acorde.                     |
 | `core/theory/chord-scale.ts`           | Arpegio, pentatónica y escala de cada acorde; notas de paso y notas que cambian.           |
 | `core/guitar/fretboard.ts`             | Dónde está cada nota en el mástil. Afinación estándar.                                     |
 | `core/guitar/fretboard.store.ts`       | Zona, vista y mano. Se guarda en `localStorage` aparte del resto.                          |
@@ -83,18 +84,15 @@ Ejemplo: unir cada mayor con su homónimo menor (C con Cm), que está tres posic
 
 Para cambiar los movimientos entre grados basta con editar `MOVES` en `harmony.ts`. Los saltos fuera de la tonalidad están en `MOVES` y `BORROWED` de `leaps.ts`, con códigos relativos: `M2` es el mayor situado dos posiciones en sentido horario.
 
-### Acordes de séptima
+### Añadir un color de acorde
 
-El grafo no cambia: cada nodo pasa a tener cuatro notas. En la línea de quintas, la séptima mayor está en `root + 5` y la menor en `root - 2`.
+Ejemplo: 7♭9.
 
-1. En `harmony.ts`, haz que `chordPitches` devuelva `FifthsPitch[]` y añada la séptima:
-   - menores y disminuidos: `root - 2` (m7 y ø7);
-   - mayores: `root + 5` (maj7), salvo el de la posición `key.position + 1`, que lleva `root - 2` (7). Es el V del modo mayor y el VII del menor.
-2. En `chordLabel`, sustituye `SUFFIX` por una función que reciba también la tonalidad, porque el sufijo de los mayores depende de ella.
-3. Ajusta los numerales de `DEGREES` (`V7`, `ii7`, `viiø7`…).
-4. Actualiza `harmony.spec.ts` y `harmony.store.spec.ts`.
+1. Añade `'7♭9'` a `ChordColor` en `graph.model.ts`.
+2. En `chord-color.ts`, da sus notas en `INTERVALS`, en quintas desde la fundamental: `[0, 4, 1, -2, -5]`.
+3. Inclúyelo en la familia que corresponda dentro de `colorChoices` y, si resuelve como dominante, en `isDominantColor`.
 
-`ChordPlayer` acepta cualquier número de notas y los rótulos reducen el texto si no cabe. Si tríadas y séptimas deben convivir, guarda la opción en el store como otro signal, igual que `naming`, y pásala a ambas funciones.
+El nombre, el sonido, los satélites y el diapasón salen de ahí. Las pruebas de `chord-color.spec.ts` comprueban que la escala siga teniendo siete notas en todas las tonalidades.
 
 ### Otra afinación u otro instrumento de cuerda
 

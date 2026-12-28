@@ -34,7 +34,14 @@
       (click)="store.select(degree.nodeId)"
     >
       <span class="numeral">{{ degree.numeral }}</span>
-      <span class="name">{{ store.labels().get(degree.nodeId) }}</span>
+      @let name = store.names().get(degree.nodeId);
+      @if (store.colors().get(degree.nodeId) === 'triad') {
+        <span class="name">{{ name?.root }}{{ name?.suffix }}</span>
+      } @else {
+        <span class="name"
+          >{{ name?.root }}<small>{{ name?.suffix }}</small></span
+        >
+      }
     </button>
   }
 </div>
@@ -59,9 +66,41 @@
     </p>
   </div>
 
+  <div class="colors">
+    <div role="group" aria-label="Color del acorde">
+      @for (color of store.colorOptions(); track color) {
+        <button
+          type="button"
+          [attr.aria-pressed]="store.selectedColor() === color"
+          (click)="store.setColor(color)"
+        >
+          {{ colorName(color) }}
+        </button>
+      }
+    </div>
+    <button type="button" class="sound" (click)="store.toggleSevenths()">
+      {{ store.sevenths() ? 'Volver todo a tríadas' : 'Poner séptima a todo el círculo' }}
+    </button>
+  </div>
+
   <app-fretboard-view />
 
   <div class="moves">
+    @if (store.resolvesInPlace()) {
+      <div class="next">
+        <h3 id="resolve-title">Resuelve primero en</h3>
+        <div role="group" aria-labelledby="resolve-title">
+          <button
+            type="button"
+            class="next-chord {{ store.selectedDegree()?.harmonicFunction ?? 'outside' }}"
+            (click)="store.setColor('triad')"
+          >
+            {{ selectedTriad() }}
+          </button>
+        </div>
+      </div>
+    }
+
     @if (store.nextDegrees().length) {
       <div class="next">
         <h3 id="next-title">Suele ir a</h3>
@@ -70,6 +109,7 @@
             <button
               type="button"
               class="next-chord {{ degree.harmonicFunction }}"
+              [class.strong]="degree.nodeId === store.strongTarget()"
               (click)="store.select(degree.nodeId)"
             >
               {{ store.labels().get(degree.nodeId) }}
@@ -89,6 +129,7 @@
             <button
               type="button"
               class="next-chord leap {{ leap.paint }}"
+              [class.strong]="leap.target === store.strongTarget()"
               (click)="store.select(leap.target)"
             >
               {{ leap.label }}
@@ -111,7 +152,7 @@
 
     @if (canBecomeTonic()) {
       <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
-        Usar {{ selectedLabel() }} como tónica
+        Usar {{ selectedTriad() }} como tónica
       </button>
     }
   </div>
@@ -160,6 +201,21 @@
       >a trazos
     </dt>
     <dd>sale o vuelve</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 6h9V1l11 9-11 9v-5H0Z" /></svg>gruesa
+    </dt>
+    <dd>resolución fuerte</dd>
+  </div>
+  <div>
+    <dt>
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="8" cy="8" r="7" opacity="0.4" />
+        <circle cx="15" cy="15" r="4" /></svg
+      >satélite
+    </dt>
+    <dd>nota añadida</dd>
   </div>
 </dl>
 

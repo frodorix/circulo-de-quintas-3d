@@ -6,7 +6,8 @@ export type NoteSet = 'arpeggio' | 'pentatonic' | 'scale';
 
 export interface ScaleNote {
   readonly pitch: FifthsPitch;
-  readonly role: 'root' | 'chord' | 'scale';
+  /** `color`: añadida a la tríada, como la séptima. */
+  readonly role: 'root' | 'chord' | 'color' | 'scale';
   /** Medio tono por encima de una nota del acorde: mejor de paso que sostenida. */
   readonly caution: boolean;
   /** Nota de la tonalidad a la que sustituye; `null` si ya pertenece a ella. */
@@ -67,8 +68,16 @@ function chooseBase(node: ChordNode, chord: readonly FifthsPitch[], home: Base):
   return changes(home) === 2 ? home : ownBase(node, chord[0]);
 }
 
-/** Notas para tocar sobre un acorde dentro de una tonalidad. */
-export function chordScale(node: ChordNode, key: MusicalKey, set: NoteSet): ChordScale {
+/**
+ * Notas para tocar sobre un acorde dentro de una tonalidad. `intervals` son las
+ * notas del acorde en quintas desde la fundamental; por defecto, la tríada.
+ */
+export function chordScale(
+  node: ChordNode,
+  key: MusicalKey,
+  set: NoteSet,
+  intervals?: readonly number[],
+): ChordScale {
   const homeBase: Base = { tonic: chordRoot(parseNodeId(keyTonicId(key)), key), mode: key.mode };
   const home = scalePitches(homeBase);
   const homeClasses = new Set(home.map(pitchClass));
@@ -76,20 +85,24 @@ export function chordScale(node: ChordNode, key: MusicalKey, set: NoteSet): Chor
   // Se razona con la grafía de la tonalidad y solo al final se quitan dobles alteraciones.
   const root = contextualRoot(node, key);
   const respell = chordRoot(node, key) - root;
-  const chord = triad(node.quality, root);
+  const core = triad(node.quality, root);
+  const chord = intervals ? intervals.map((interval) => root + interval) : core;
+  const coreClasses = new Set(core.map(pitchClass));
   const chordClasses = new Set(chord.map(pitchClass));
 
-  let base = chooseBase(node, chord, homeBase);
+  // La tercera cuenta aunque un sus la omita: sigue siendo parte de la escala.
+  const shape = [...new Set([...core, ...chord])];
+  let base = chooseBase(node, shape, homeBase);
   let pitches: FifthsPitch[];
   if (set === 'arpeggio') {
     pitches = [...chord];
   } else if (set === 'pentatonic') {
     pitches = PENTATONIC[node.quality].map((offset) => root + offset);
   } else {
-    pitches = fitScale(base, chord);
+    pitches = fitScale(base, shape);
     if (pitches.length < 7) {
       base = ownBase(node, root);
-      pitches = fitScale(base, chord);
+      pitches = fitScale(base, shape);
     }
   }
 
@@ -101,8 +114,16 @@ export function chordScale(node: ChordNode, key: MusicalKey, set: NoteSet): Chor
       const note = pitchClass(pitch);
       const inChord = chordClasses.has(note);
       return {
-        pitch: inChord || ownScale || set !== 'scale' ? pitch + respell : pitch,
-        role: height(pitch) === 0 ? 'root' : inChord ? 'chord' : 'scale',
+        pitch:
+          inChord || coreClasses.has(note) || ownScale || set !== 'scale' ? pitch + respell : pitch,
+        role:
+          height(pitch) === 0
+            ? 'root'
+            : !inChord
+              ? 'scale'
+              : coreClasses.has(note)
+                ? 'chord'
+                : 'color',
         caution: !inChord && chordClasses.has(mod(note - 1, 12)),
         replaces: homeClasses.has(note)
           ? null

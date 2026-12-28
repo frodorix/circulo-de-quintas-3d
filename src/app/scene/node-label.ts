@@ -15,6 +15,7 @@ const MAX_CACHED = 120;
 
 interface LabelEntry {
   readonly text: string;
+  readonly kind: string | null;
   readonly numeral: string | null;
   readonly ink: string;
   readonly canvas: HTMLCanvasElement;
@@ -41,8 +42,8 @@ export class NodeLabels {
       .catch(() => undefined);
   }
 
-  get(text: string, numeral: string | null, ink: string): CanvasTexture {
-    const key = `${text}|${numeral ?? ''}|${ink}`;
+  get(text: string, kind: string | null, numeral: string | null, ink: string): CanvasTexture {
+    const key = `${text}|${kind ?? ''}|${numeral ?? ''}|${ink}`;
     let entry = this.entries.get(key);
     if (entry) {
       // Reinsertar mantiene el orden de uso reciente.
@@ -53,7 +54,7 @@ export class NodeLabels {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.premultiplyAlpha = true;
-      entry = { text, numeral, ink, canvas, texture };
+      entry = { text, kind, numeral, ink, canvas, texture };
       draw(entry);
     }
     this.entries.set(key, entry);
@@ -88,14 +89,21 @@ export function createLabelMaterial(): SpriteMaterial {
   });
 }
 
-function draw({ text, numeral, ink, canvas }: LabelEntry): void {
+function draw({ text, kind, numeral, ink, canvas }: LabelEntry): void {
   const context = canvas.getContext('2d');
   if (!context) return;
   context.clearRect(0, 0, SIZE, SIZE);
   context.fillStyle = ink;
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
-  if (numeral) {
+  if (kind && numeral) {
+    drawLine(context, text, 128, 600, SIZE * 0.36);
+    drawLine(context, kind, 100, 600, SIZE * 0.65);
+    drawLine(context, numeral, 84, 500, SIZE * 0.92);
+  } else if (kind) {
+    drawLine(context, text, 156, 600, SIZE * 0.48);
+    drawLine(context, kind, 124, 600, SIZE * 0.86);
+  } else if (numeral) {
     drawLine(context, text, 158, 600, SIZE * 0.5);
     drawLine(context, numeral, 108, 500, SIZE * 0.86);
   } else {

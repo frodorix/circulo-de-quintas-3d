@@ -37,7 +37,16 @@ export class FretboardView {
   );
 
   private readonly result = computed(() =>
-    chordScale(parseNodeId(this.harmony.selectedId()), this.harmony.key(), this.store.noteSet()),
+    chordScale(
+      parseNodeId(this.harmony.selectedId()),
+      this.harmony.key(),
+      this.store.noteSet(),
+      this.harmony.selectedIntervals(),
+    ),
+  );
+
+  protected readonly hasColor = computed(() =>
+    this.result().notes.some((note) => note.role === 'color'),
   );
 
   /** Resumen en palabras: sirve de leyenda y a quien no ve el dibujo. */
@@ -100,12 +109,12 @@ export class FretboardView {
   });
 
   private title(tonic: FifthsPitch, mode: KeyMode): string {
-    const chord = this.harmony.labels().get(this.harmony.selectedId());
+    const id = this.harmony.selectedId();
     switch (this.store.noteSet()) {
       case 'arpeggio':
-        return `Arpegio de ${chord}`;
+        return `Arpegio de ${this.harmony.labels().get(id)}`;
       case 'pentatonic':
-        return `Pentatónica de ${chord}`;
+        return `Pentatónica de ${this.harmony.triadLabels().get(id)}`;
       case 'scale':
         return `Escala de ${this.name(tonic)} ${mode === 'major' ? 'mayor' : 'menor'}`;
     }

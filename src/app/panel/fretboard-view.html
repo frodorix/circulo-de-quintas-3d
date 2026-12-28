@@ -74,7 +74,7 @@
         @if (note.role === 'root') {
           <rect x="-16" y="-16" width="32" height="32" />
         } @else {
-          <circle [attr.r]="note.caution ? 13 : 16" />
+          <circle [attr.r]="note.caution ? 13 : note.role === 'color' ? 14.5 : 16" />
         }
         <text y="5" [class.long]="note.name.length > 2">{{ note.name }}</text>
         @if (note.changed) {
@@ -129,6 +129,12 @@
   <li>
     <svg viewBox="0 0 20 20" class="note chord"><circle cx="10" cy="10" r="8" /></svg>del acorde
   </li>
+  @if (hasColor()) {
+    <li>
+      <svg viewBox="0 0 20 20" class="note color"><circle cx="10" cy="10" r="6.5" /></svg>nota
+      añadida
+    </li>
+  }
   @if (store.noteSet() !== 'arpeggio') {
     <li>
       <svg viewBox="0 0 20 20" class="note scale"><circle cx="10" cy="10" r="8" /></svg>de la escala

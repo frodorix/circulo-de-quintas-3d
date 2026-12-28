@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ChordRole, HarmonicFunction, NodeId, NoteNaming } from '../core/graph/graph.model';
+import {
+  ChordColor,
+  ChordRole,
+  HarmonicFunction,
+  NodeId,
+  NoteNaming,
+} from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
 import { FretboardView } from './fretboard-view';
 import { keyName } from '../core/theory/harmony';
@@ -37,6 +43,14 @@ export class KeyPanel {
   protected readonly selectedLabel = computed(() =>
     this.store.labels().get(this.store.selectedId()),
   );
+
+  protected readonly selectedTriad = computed(
+    () => this.store.triadLabels().get(this.store.selectedId()) ?? '',
+  );
+
+  protected colorName(color: ChordColor): string {
+    return color === 'triad' ? 'Tríada' : color;
+  }
 
   /** Un acorde disminuido no puede ser tónica, y la tónica actual ya lo es. */
   protected readonly canBecomeTonic = computed(
@@ -83,7 +97,7 @@ export class KeyPanel {
   }
 
   private label(id: NodeId): string {
-    return this.store.labels().get(id) ?? '';
+    return this.store.triadLabels().get(id) ?? '';
   }
 
   protected changeKey(event: Event): void {

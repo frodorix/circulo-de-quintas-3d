@@ -88,7 +88,44 @@ describe('HarmonyStore', () => {
     expect(state.degrees).toHaveLength(7);
     expect(state.degreeEdges).toHaveLength(16);
     expect(state.selectedId).toBe('major-7');
-    expect(state.labels.get('major-6')).toBe('Sol♭');
+    expect(state.names.get('major-6')).toEqual({ root: 'Sol♭', suffix: '' });
+  });
+
+  it('cambia el color de un acorde y lo conserva al recorrer la progresión', () => {
+    const store = createStore();
+    store.select('major-1');
+    store.setColor('7');
+    expect(store.labels().get('major-1')).toBe('G7');
+    expect(store.selectedNotes()).toEqual(['G', 'B', 'D', 'F']);
+    expect(play).toHaveBeenLastCalledWith([7, 11, 2, 5]);
+    expect(store.strongTarget()).toBe('major-0');
+    expect(store.sceneState().satellites.get('major-1')).toEqual(['F']);
+    store.select('major-0');
+    expect(store.strongTarget()).toBeNull();
+    expect(store.labels().get('major-1')).toBe('G7');
+    store.setKeyPosition(1);
+    expect(store.labels().get('major-1')).toBe('G');
+  });
+
+  it('resuelve los sus en su tríada e ignora colores que no se ofrecen', () => {
+    const store = createStore();
+    store.select('major-1');
+    store.setColor('sus4');
+    expect(store.resolvesInPlace()).toBe(true);
+    expect(store.selectedNotes()).toEqual(['G', 'C', 'D']);
+    store.setColor('maj7');
+    expect(store.selectedColor()).toBe('sus4');
+  });
+
+  it('pone séptima a todo el círculo y lo recuerda', () => {
+    const store = createStore();
+    store.toggleSevenths();
+    const names = () => store.degrees().map(({ nodeId }) => store.labels().get(nodeId));
+    expect(names()).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+    expect(store.sceneState().satellites.size).toBe(36);
+    store.select('diminished-0');
+    expect(store.strongTarget()).toBe('major-0');
+    expect(createStore().sevenths()).toBe(true);
   });
 
   it('recuerda tonalidad, notación y sonido', () => {

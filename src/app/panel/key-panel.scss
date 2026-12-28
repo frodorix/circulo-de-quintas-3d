@@ -234,7 +234,45 @@
     column-gap: 2rem;
   }
 
-  .chord-head {
+  .chord-head,
+  .colors {
     grid-column: 1 / -1;
   }
+}
+
+.name small {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.colors {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 0.5rem;
+      border: 2px solid var(--ink);
+      background: none;
+
+      &[aria-pressed='true'] {
+        background: var(--ink);
+        color: #fff;
+      }
+    }
+  }
+}
+
+.strong {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }

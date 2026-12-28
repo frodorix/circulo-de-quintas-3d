@@ -11,7 +11,7 @@ interface PlayingChord {
   readonly oscillators: readonly OscillatorNode[];
 }
 
-/** Toca tríadas con Web Audio. Sin AudioContext (pruebas, SSR) no hace nada. */
+/** Toca acordes con Web Audio. Sin AudioContext (pruebas, SSR) no hace nada. */
 @Injectable({ providedIn: 'root' })
 export class ChordPlayer {
   private context?: AudioContext;
@@ -34,9 +34,10 @@ export class ChordPlayer {
 
     const output = context.createGain();
     output.connect(this.destination);
-    const oscillators = voicing(pitchClasses).flatMap((midi) =>
-      this.startNote(context, output, midi, now),
-    );
+    const notes = voicing(pitchClasses);
+    // Más notas, cada una más suave: el volumen total no cambia.
+    output.gain.value = Math.sqrt(4 / Math.max(4, notes.length));
+    const oscillators = notes.flatMap((midi) => this.startNote(context, output, midi, now));
     oscillators[oscillators.length - 1].onended = () => output.disconnect();
     this.current = { output, oscillators };
   }
@@ -96,9 +97,12 @@ export class ChordPlayer {
   }
 }
 
-/** Bajo una octava abajo y la tríada ascendente desde la fundamental (C3-B3). */
-function voicing(pitchClasses: readonly number[]): number[] {
-  const root = C3 + pitchClasses[0];
-  const chord = pitchClasses.map((pitch) => root + ((pitch - pitchClasses[0] + 12) % 12));
-  return [root - 12, ...chord];
+/** Bajo una octava abajo y el acorde desde C3-B3, con cada nota sobre la anterior. */
+export function voicing(pitchClasses: readonly number[]): number[] {
+  const chord = [C3 + pitchClasses[0]];
+  for (const pitch of pitchClasses.slice(1)) {
+    const previous = chord[chord.length - 1];
+    chord.push(previous + ((((pitch - previous) % 12) + 12) % 12));
+  }
+  return [chord[0] - 12, ...chord];
 }

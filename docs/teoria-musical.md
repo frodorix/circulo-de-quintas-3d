@@ -114,6 +114,24 @@ La pentatónica es siempre la del acorde: mayor, menor, o menor con quinta rebaj
 
 Se marcan «de paso» las notas que quedan medio tono por encima de una del acorde, como F sobre C. Es una guía para no sostenerlas, no una prohibición. Es una entre varias elecciones posibles: sobre un mismo acorde se pueden usar otras escalas.
 
+## Colores: 7, 9, 13, 6, add y sus
+
+Un C9 ocupa el mismo lugar que C en el círculo, así que los colores no crean nodos: cambian las notas de uno existente. Están en `chord-color.ts`.
+
+| Calidad    | Colores posibles                                                       |
+| ---------- | ---------------------------------------------------------------------- |
+| Mayor      | maj7, 6, add9, maj9, sus2, sus4; si es dominante, 7, 9, 13, sus2, sus4 |
+| Menor      | m7, m9, sus2, sus4; m6 solo en acordes ajenos                          |
+| Disminuido | m7♭5; °7 solo en acordes ajenos                                        |
+
+- Se ofrecen solo los que encajan en la escala que se toca sobre el acorde. Por eso Em no tiene m9 en C mayor (pediría F♯) ni F tiene sus4 (pediría B♭).
+- Los ajenos ofrecen además su séptima habitual, aunque traiga otra nota de fuera: Fm7 en C mayor incluye E♭.
+- Son dominantes el V, las dominantes secundarias, el V mayor del modo menor y el ♭VII prestado.
+- Con 7, 9 o 13, la flecha hacia el acorde una quinta por debajo se engrosa (G7 → C). Con m7♭5 y °7, la del acorde un semitono por encima (Bm7♭5 → C).
+- Un sus no tiene tercera: primero resuelve en su propia tríada, que se dibuja como un bucle alrededor del nodo.
+
+El color elegido se conserva al recorrer la progresión y se borra al cambiar de tonalidad.
+
 ## Ejemplo: C mayor
 
 C mayor está en la posición 0, así que sus acordes ocupan las posiciones 11, 0 y 1.
@@ -136,4 +154,4 @@ La progresión I–vi–ii–V–I recorre C, Am, Dm, G y C, siempre por movimie
 - **Movimientos habituales, no reglas.** Que falte una conexión no significa que esa progresión sea incorrecta.
 - **Los disminuidos no son tónica.** Se puede elegir una tonalidad mayor o menor, no una basada en un acorde disminuido.
 - **Función simplificada.** Cada grado tiene una sola función, aunque iii, vi y VI cambian de papel según el contexto.
-- **Solo tríadas.** No hay séptimas, así que las dominantes secundarias suenan como acordes mayores simples.
+- **Colores habituales.** No hay alteraciones (7♭9, 7♯5…), ni inversiones, ni acordes con bajo distinto.
