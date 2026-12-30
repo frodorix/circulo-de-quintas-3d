@@ -26,6 +26,12 @@ describe('compareChords', () => {
     expect(describeChange(G7, C)).toEqual(['G', 'B>C:1', 'F>E:-1']);
   });
 
+  it('busca el menor movimiento en conjunto', () => {
+    const C7 = [0, 4, 1, -2];
+    const F7 = [-1, 3, 0, -3];
+    expect(describeChange(C7, F7)).toEqual(['C', 'G>F:-2', 'B♭>A:-1', 'E>E♭:-1']);
+  });
+
   it('señala las notas que se suman sin que otra las deje', () => {
     expect(describeChange(C, [0, 4, 1, -2])).toEqual(['C E G', '->B♭:0']);
     expect(describeChange(C, C)).toEqual(['C E G']);

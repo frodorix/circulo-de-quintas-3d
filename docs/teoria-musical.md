@@ -114,6 +114,17 @@ La pentatónica es siempre la del acorde: mayor, menor, o menor con quinta rebaj
 
 Se marcan «de paso» las notas que quedan medio tono por encima de una del acorde, como F sobre C. Es una guía para no sostenerlas, no una prohibición. Es una entre varias elecciones posibles: sobre un mismo acorde se pueden usar otras escalas.
 
+## De un acorde al siguiente
+
+`compareChords` separa las notas del acorde que viene en dos grupos:
+
+- **Se quedan:** están en los dos acordes. De C a Em, E y G.
+- **Se mueven:** cada nota nueva se empareja con una de las que se van, de modo que el movimiento total sea el menor. De C a Em, C baja a B; de C7 a F7, E baja a E♭, B♭ a A y G a F.
+
+Al improvisar, apoyarse en una nota que se mueve justo cuando cambia el acorde hace que se oiga el cambio; una que se queda sirve para enlazar. Las parejas son el camino más corto entre notas, no una regla sobre qué tocar.
+
+Las progresiones guardan los acordes por su lugar respecto a la tonalidad, por eso se transportan solas. El blues usa séptima de dominante en I, IV y V: B pasa a B♭ sobre C7, y E a E♭ sobre F7.
+
 ## Colores: 7, 9, 13, 6, add y sus
 
 Un C9 ocupa el mismo lugar que C en el círculo, así que los colores no crean nodos: cambian las notas de uno existente. Están en `chord-color.ts`.

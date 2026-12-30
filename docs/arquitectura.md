@@ -14,6 +14,9 @@ flowchart LR
   S -->|signals| P[KeyPanel]
   P -->|select, setMode…| S
   S -->|semitonos| A[ChordPlayer]
+  P -->|editar, reproducir| R[ProgressionStore y ProgressionPlayer]
+  R -->|show| S
+  R -->|notas programadas| A
 ```
 
 1. Un clic en la escena o en el panel llama a un método del store, por ejemplo `select` o `setKeyPosition`.
@@ -22,31 +25,48 @@ flowchart LR
 
 La escena no guarda decisiones musicales: solo dibuja el último `SceneState`.
 
+### El bucle
+
+`LoopTransport` decide qué tiempo toca y cuándo. No tiene reloj propio: usa `AudioContext.currentTime` y programa las notas con 150 ms de antelación. `ProgressionPlayer` lo llama cada 25 ms; si el navegador se retrasa, las notas ya están programadas y el ritmo no se mueve.
+
+La interfaz avanza aparte, cuando el tiempo se oye de verdad, contando el retardo de la salida (con Bluetooth es apreciable). Los pasos llegan a `HarmonyStore` con `show`, que elige el acorde sin tocarlo; mientras dura el bucle, `setHeld` evita que elegir otros acordes suene encima.
+
 ## Responsabilidades
 
 Rutas relativas a `src/app/`.
 
-| Archivo                                | Responsabilidad                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `core/graph/graph.model.ts`            | Tipos comunes. No contiene lógica.                                                         |
-| `core/theory/pitch.ts`                 | Notas como índice en la línea de quintas; nombre y semitono.                               |
-| `core/theory/harmony.ts`               | Notas y nombre de cada acorde, grados, funciones y movimientos.                            |
-| `core/theory/leaps.ts`                 | Papel de los acordes ajenos a la tonalidad y saltos hacia y desde ellos.                   |
-| `core/theory/chord-color.ts`           | Notas y nombre de cada color (7, 9, sus…) y cuáles ofrece cada acorde.                     |
-| `core/theory/chord-scale.ts`           | Arpegio, pentatónica y escala de cada acorde; notas de paso y notas que cambian.           |
-| `core/guitar/fretboard.ts`             | Dónde está cada nota en el mástil. Afinación estándar.                                     |
-| `core/guitar/voicings.ts`              | Busca formas tocables de un acorde y les asigna dedos.                                     |
-| `core/guitar/fretboard.store.ts`       | Zona, vista y mano. Se guarda en `localStorage` aparte del resto.                          |
-| `panel/chord-diagram.ts`               | Diagrama pequeño de una forma, con dedos numerados.                                        |
-| `panel/fretboard-view.ts`              | Dibujo del diapasón en SVG.                                                                |
-| `core/graph/circle-of-fifths.graph.ts` | `buildCircleGraph`: 36 nodos y 48 aristas fijas.                                           |
-| `core/harmony.store.ts`                | Tonalidad, selección, notación y sonido. Guarda en `localStorage` todo menos la selección. |
-| `core/audio/chord-player.ts`           | Toca un acorde a partir de sus semitonos.                                                  |
-| `scene/graph-layout.ts`                | Posiciones y giro. Funciones puras, sin Three.js.                                          |
-| `scene/node-label.ts`                  | Rótulos como texturas, con caché.                                                          |
-| `scene/graph-scene.ts`                 | Clase Three.js: nodos, aristas, flechas, cámara y puntero. No depende de Angular.          |
-| `scene/graph-canvas.ts`                | Componente que crea, actualiza y libera `GraphScene`.                                      |
-| `panel/key-panel.ts`                   | Controles y lectura del acorde. Alternativa accesible al canvas.                           |
+| Archivo                                  | Responsabilidad                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `core/graph/graph.model.ts`              | Tipos comunes. No contiene lógica.                                                         |
+| `core/theory/pitch.ts`                   | Notas como índice en la línea de quintas; nombre y semitono.                               |
+| `core/theory/harmony.ts`                 | Notas y nombre de cada acorde, grados, funciones y movimientos.                            |
+| `core/theory/leaps.ts`                   | Papel de los acordes ajenos a la tonalidad y saltos hacia y desde ellos.                   |
+| `core/theory/chord-color.ts`             | Notas y nombre de cada color (7, 9, sus…) y cuáles ofrece cada acorde.                     |
+| `core/theory/chord-scale.ts`             | Arpegio, pentatónica y escala de cada acorde; notas de paso y notas que cambian.           |
+| `core/theory/voice-leading.ts`           | Qué notas se quedan y cuáles se mueven entre dos acordes.                                  |
+| `core/progression/progression.ts`        | Pasos relativos a la tonalidad, plantillas y texto para guardar y compartir.               |
+| `core/progression/progression.store.ts`  | Edición, deshacer, tempo, enlace y guardado en `localStorage`.                             |
+| `core/progression/loop-transport.ts`     | Recorrido en bucle. Sin Angular ni Web Audio: se prueba con un reloj simulado.             |
+| `core/progression/progression-player.ts` | Une transporte, sonido e interfaz. Pausa al ocultar la página.                             |
+| `core/ui.store.ts`                       | Pestaña abierta.                                                                           |
+| `core/guitar/fretboard.ts`               | Dónde está cada nota en el mástil. Afinación estándar.                                     |
+| `core/guitar/voicings.ts`                | Busca formas tocables de un acorde y les asigna dedos.                                     |
+| `core/guitar/fretboard.store.ts`         | Zona, vista y mano. Se guarda en `localStorage` aparte del resto.                          |
+| `panel/chord-diagram.ts`                 | Diagrama pequeño de una forma, con dedos numerados.                                        |
+| `panel/fretboard-view.ts`                | Dibujo del diapasón en SVG.                                                                |
+| `core/graph/circle-of-fifths.graph.ts`   | `buildCircleGraph`: 36 nodos y 48 aristas fijas.                                           |
+| `core/harmony.store.ts`                  | Tonalidad, selección, notación y sonido. Guarda en `localStorage` todo menos la selección. |
+| `core/audio/chord-player.ts`             | Contexto de audio, permisos del navegador y acordes sueltos.                               |
+| `scene/graph-layout.ts`                  | Posiciones y giro. Funciones puras, sin Three.js.                                          |
+| `scene/node-label.ts`                    | Rótulos como texturas, con caché.                                                          |
+| `scene/graph-scene.ts`                   | Clase Three.js: nodos, aristas, flechas, cámara y puntero. No depende de Angular.          |
+| `scene/graph-canvas.ts`                  | Componente que crea, actualiza y libera `GraphScene`.                                      |
+| `panel/key-panel.ts`                     | Tonalidad, grados, pestañas y ajustes. Alternativa accesible al canvas.                    |
+| `core/audio/guitar-synth.ts`             | Rasgueos y metrónomo sobre cualquier contexto de audio.                                    |
+| `core/audio/plucked-string.ts`           | Una cuerda pulsada, por el método de Karplus-Strong.                                       |
+| `panel/chord-tab.ts`                     | Pestaña Acorde: tipo, formas de guitarra y a dónde ir.                                     |
+| `panel/progression-tab.ts`               | Pestaña Progresión.                                                                        |
+| `panel/transport-bar.ts`                 | Reproducir, acorde actual y siguiente, tempo.                                              |
 
 ## Decisiones
 
@@ -92,10 +112,16 @@ Ejemplo: 13♭9.
 
 1. Añade `'13♭9'` a `ChordColor` en `graph.model.ts`.
 2. En `chord-color.ts`, da sus notas en `INTERVALS`, en quintas desde la fundamental: `[0, 4, 1, -2, -5, 3]`.
-3. Inclúyelo en la familia que corresponda dentro de `colorChoices`. Si es alterado, va en `ALTERED` y necesita escala en `ALTERED_SCALES`; las escalas se definen en `NAMED_SCALES` (`chord-scale.ts`).
+3. Inclúyelo en `COLORS_BY_QUALITY` y en la familia que corresponda dentro de `colorChoices`. Si es alterado, va en `ALTERED` y necesita escala en `ALTERED_SCALES`; las escalas se definen en `NAMED_SCALES` (`chord-scale.ts`).
 4. Añádelo a la lista `COLORS` de `voicings.spec.ts`, que comprueba que tenga formas tocables en las doce fundamentales.
 
 El nombre, el sonido, los satélites, el diapasón y las formas de guitarra salen de ahí.
+
+### Añadir una plantilla de progresión
+
+Van en `TEMPLATES`, en `progression.ts`, separadas por modo. Se escriben con calidad, distancia en el círculo desde la tonalidad y, si hace falta, el tipo: `steps('m-1:m7 M1:7 M0:maj7')` es ii–V–I. El tipo no tiene que estar entre los que ofrece la tonalidad; así funciona el I7 del blues.
+
+El formato del enlace es `0M-80-M0_triad_4.m1_m7_2`: tonalidad, tempo y acordes. Si lo cambias, mantén la lectura del anterior: hay enlaces compartidos y progresiones guardadas con él.
 
 ### Otra afinación u otro instrumento de cuerda
 
@@ -105,7 +131,7 @@ El nombre, el sonido, los satélites, el diapasón y las formas de guitarra sale
 
 - **Distribución:** `RINGS` y `KEY_ADVANCE` en `graph-layout.ts`. Las aristas y flechas siguen a los nodos.
 - **Encuadre:** si crece el radio exterior, aumenta `FRAME_RADIUS` en `graph-scene.ts`; si no, los nodos pueden salirse de la vista.
-- **Forma:** `createGeometries` tiene una geometría por calidad. Después ajusta en `SHAPES` la escala (`idle`, `active`), el borde donde empiezan las flechas (`reach`) y la distancia del rótulo (`front`). Cambia también la leyenda de `key-panel.html`.
+- **Forma:** `createGeometries` tiene una geometría por calidad. Después ajusta en `SHAPES` la escala (`idle`, `active`), el borde donde empiezan las flechas (`reach`) y la distancia del rótulo (`front`). Cambia también la leyenda de `legend.html`.
 - **Colocación distinta de un círculo:** reescribe `homePosition`. El giro supone doce posiciones a intervalos iguales, así que revisa también `nearestSpin` y `placeGraph`.
 
 Las pruebas de `graph-layout.spec.ts` cubren la distribución y el giro.

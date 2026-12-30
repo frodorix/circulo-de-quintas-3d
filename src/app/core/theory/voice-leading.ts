@@ -24,22 +24,45 @@ export function compareChords(
   const leaving = from.filter((pitch) => !toClasses.has(pitchClass(pitch)));
   const entering = to.filter((pitch) => !fromClasses.has(pitchClass(pitch)));
 
-  const pairs = entering
-    .flatMap((target) =>
-      leaving.map((source) => ({ from: source, to: target, semitones: distance(source, target) })),
-    )
-    .sort((a, b) => Math.abs(a.semitones) - Math.abs(b.semitones));
-  const moves = new Map<FifthsPitch, VoiceMove>();
-  const used = new Set<FifthsPitch>();
-  for (const pair of pairs) {
-    if (moves.has(pair.to) || used.has(pair.from)) continue;
-    moves.set(pair.to, pair);
-    used.add(pair.from);
-  }
   return {
     stay: to.filter((pitch) => fromClasses.has(pitchClass(pitch))),
-    moves: entering.map((pitch) => moves.get(pitch) ?? { from: null, to: pitch, semitones: 0 }),
+    moves: pair(entering, leaving).moves,
   };
+}
+
+interface Pairing {
+  readonly moves: readonly VoiceMove[];
+  readonly cost: number;
+}
+
+/**
+ * Reparto con el menor movimiento en conjunto: de C7 a F7, E baja a E♭ y G a F,
+ * aunque E y F también estén a medio tono. Son seis notas como mucho.
+ */
+function pair(entering: readonly FifthsPitch[], leaving: readonly FifthsPitch[]): Pairing {
+  const [to, ...rest] = entering;
+  if (to === undefined) return { moves: [], cost: 0 };
+
+  const options = leaving.map((from): Pairing => {
+    const semitones = distance(from, to);
+    const others = pair(
+      rest,
+      leaving.filter((pitch) => pitch !== from),
+    );
+    return {
+      moves: [{ from, to, semitones }, ...others.moves],
+      cost: Math.abs(semitones) + others.cost,
+    };
+  });
+  // Solo se deja una nota sin pareja cuando llegan más de las que se van.
+  if (entering.length > leaving.length) {
+    const others = pair(rest, leaving);
+    options.push({
+      moves: [{ from: null, to, semitones: 0 }, ...others.moves],
+      cost: others.cost,
+    });
+  }
+  return options.reduce((best, option) => (option.cost < best.cost ? option : best));
 }
 
 /** Entre -5 y 6 semitonos. */
