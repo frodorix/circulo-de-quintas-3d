@@ -4,21 +4,6 @@
   min-width: 0;
 }
 
-.tonic {
-  --fill: var(--tonic);
-  --on-fill: var(--on-tonic);
-}
-
-.subdominant {
-  --fill: var(--subdominant);
-  --on-fill: var(--on-subdominant);
-}
-
-.dominant {
-  --fill: var(--dominant);
-  --on-fill: var(--on-dominant);
-}
-
 .outside {
   --fill: var(--reach);
   --on-fill: #fff;
@@ -33,7 +18,7 @@ button {
 .sets {
   font-size: 0.95rem;
   display: grid;
-  grid-template-columns: 3fr 3fr 4fr 3fr;
+  grid-template-columns: repeat(3, 1fr);
   border: 2px solid var(--ink);
 
   button[aria-pressed='true'] {
@@ -176,13 +161,7 @@ text {
   }
 
   .link {
-    padding: 0 0.4rem;
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-
-    &:last-child {
-      margin-left: auto;
-    }
+    margin-left: auto;
   }
 }
 

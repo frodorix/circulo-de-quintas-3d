@@ -1,0 +1,95 @@
+<app-chord-head aria-live="polite" />
+
+<div class="colors">
+  @for (group of colorGroups(); track group.label) {
+    <div role="group" [attr.aria-label]="group.label">
+      @if (group.altered) {
+        <span>Alterados</span>
+      }
+      @for (color of group.colors; track color) {
+        <button
+          type="button"
+          [attr.aria-pressed]="store.selectedColor() === color"
+          (click)="store.setColor(color)"
+        >
+          {{ colorName(color) }}
+        </button>
+      }
+    </div>
+  }
+  <button type="button" class="link" (click)="store.toggleSevenths()">
+    {{ store.sevenths() ? 'Volver todo a tríadas' : 'Poner séptima a todo el círculo' }}
+  </button>
+</div>
+
+<app-fretboard-view mode="voicing" />
+
+<div class="moves">
+  @if (store.resolvesInPlace()) {
+    <div class="next">
+      <h3 id="resolve-title">Resuelve primero en</h3>
+      <div role="group" aria-labelledby="resolve-title">
+        <button
+          type="button"
+          class="next-chord {{ store.selectedDegree()?.harmonicFunction ?? 'outside' }}"
+          (click)="store.setColor('triad')"
+        >
+          {{ selectedTriad() }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (store.nextDegrees().length) {
+    <div class="next">
+      <h3 id="next-title">Suele ir a</h3>
+      <div role="group" aria-labelledby="next-title">
+        @for (degree of store.nextDegrees(); track degree.degree) {
+          <button
+            type="button"
+            class="next-chord {{ degree.harmonicFunction }}"
+            [class.strong]="degree.nodeId === store.strongTarget()"
+            (click)="store.select(degree.nodeId)"
+          >
+            {{ store.labels().get(degree.nodeId) }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (leaps().length) {
+    <div class="next">
+      <h3 id="leaps-title">
+        {{ store.selectedDegree() ? 'Puede saltar fuera a' : 'Puede ir a' }}
+      </h3>
+      <div role="group" aria-labelledby="leaps-title">
+        @for (leap of leaps(); track leap.target) {
+          <button
+            type="button"
+            class="next-chord leap {{ leap.paint }}"
+            [class.strong]="leap.target === store.strongTarget()"
+            (click)="store.select(leap.target)"
+          >
+            {{ leap.label }}
+            @if (leap.numeral) {
+              <small>{{ leap.numeral }}</small>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @for (newKey of newKeys(); track newKey.name) {
+    <button type="button" class="make-tonic" (click)="store.modulate(newKey.key)">
+      Pasar a {{ newKey.name }}
+    </button>
+  }
+
+  @if (canBecomeTonic()) {
+    <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
+      Usar {{ selectedTriad() }} como tónica
+    </button>
+  }
+</div>

@@ -1,28 +1,8 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   padding: 1.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
-}
-
-.tonic {
-  --fill: var(--tonic);
-  --on-fill: var(--on-tonic);
-}
-
-.subdominant {
-  --fill: var(--subdominant);
-  --on-fill: var(--on-subdominant);
-}
-
-.dominant {
-  --fill: var(--dominant);
-  --on-fill: var(--on-dominant);
-}
-
-.outside {
-  --fill: var(--idle);
-  --on-fill: var(--ink);
 }
 
 .key {
@@ -44,24 +24,6 @@
 
   option {
     font-size: 1rem;
-  }
-}
-
-.switch {
-  display: flex;
-  flex: none;
-  border: 2px solid var(--ink);
-
-  button {
-    min-height: 44px;
-    padding: 0 0.8rem;
-    border: 0;
-    background: none;
-
-    &[aria-pressed='true'] {
-      background: var(--ink);
-      color: #fff;
-    }
   }
 }
 
@@ -102,144 +64,6 @@
   line-height: 1.2;
 }
 
-.chord {
-  grid-template-columns: minmax(0, 1fr);
-  display: grid;
-  gap: 1rem;
-}
-
-.chord-head {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-
-  h2 {
-    margin: 0;
-    font-size: 3.25rem;
-    font-weight: 600;
-    line-height: 1;
-  }
-
-  p {
-    margin: 0;
-  }
-}
-
-.next {
-  h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-    font-weight: 400;
-    color: var(--ink-soft);
-  }
-
-  div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-}
-
-.next-chord {
-  min-width: 60px;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 0;
-  background: var(--fill);
-  color: var(--on-fill);
-  font-weight: 600;
-}
-
-.make-tonic {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 2px solid var(--ink);
-  background: none;
-  font-weight: 500;
-}
-
-.legend {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem 0.5rem;
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.35;
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  dd {
-    margin: 0;
-    color: var(--ink-soft);
-  }
-
-  svg,
-  .swatch {
-    flex: none;
-    width: 14px;
-    height: 14px;
-  }
-
-  svg {
-    fill: var(--ink-soft);
-  }
-}
-
-.swatch {
-  background: var(--fill);
-}
-
-.settings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.sound {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-.role {
-  display: block;
-}
-
-.leap small {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 400;
-  line-height: 1.2;
-}
-
-.moves {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-}
-
-/* Tablet en vertical: el mástil a un lado y los movimientos al otro. */
-@media (min-width: 640px) and (max-width: 859px) and (min-height: 521px) {
-  .chord {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: 2rem;
-  }
-
-  .chord-head,
-  .colors {
-    grid-column: 1 / -1;
-  }
-}
-
 .name small {
   display: block;
   font-size: 0.75rem;
@@ -247,38 +71,38 @@
   text-align: center;
 }
 
-.colors {
+.tabs {
   display: grid;
-  gap: 0.25rem;
-  justify-items: start;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-bottom: 2px solid var(--ink);
 
-  div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
+  button {
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 500;
 
-    span {
-      width: 100%;
-      color: var(--ink-soft);
-    }
-
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.5rem;
-      border: 2px solid var(--ink);
-      background: none;
-
-      &[aria-pressed='true'] {
-        background: var(--ink);
-        color: #fff;
-      }
+    &[aria-selected='true'] {
+      background: var(--ink);
+      color: #fff;
     }
   }
 }
 
-.strong {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }

@@ -65,3 +65,84 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Color según la función armónica del acorde. */
+.tonic {
+  --fill: var(--tonic);
+  --on-fill: var(--on-tonic);
+}
+
+.subdominant {
+  --fill: var(--subdominant);
+  --on-fill: var(--on-subdominant);
+}
+
+.dominant {
+  --fill: var(--dominant);
+  --on-fill: var(--on-dominant);
+}
+
+.outside {
+  --fill: var(--idle);
+  --on-fill: var(--ink);
+}
+
+.switch {
+  display: flex;
+  flex: none;
+  border: 2px solid var(--ink);
+
+  button {
+    min-height: 44px;
+    padding: 0 0.8rem;
+    border: 0;
+    background: none;
+
+    &[aria-pressed='true'] {
+      background: var(--ink);
+      color: #fff;
+    }
+  }
+}
+
+.next-chord {
+  min-width: 60px;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.strong {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.outlined {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 2px solid var(--ink);
+  background: none;
+
+  &[aria-pressed='true'] {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}

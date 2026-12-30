@@ -46,183 +46,38 @@
   }
 </div>
 
-<section class="chord">
-  <div class="chord-head" aria-live="polite">
-    <h2>{{ selectedLabel() }}</h2>
-    <p>
-      {{ store.selectedNotes().join(' ') }}<br />
-      @if (store.selectedDegree(); as degree) {
-        Grado {{ degree.numeral }}, función de {{ functionNames[degree.harmonicFunction] }}
-      } @else {
-        @for (role of roles(); track $index) {
-          <span class="role">
-            @if (role.numeral) {
-              <b>{{ role.numeral }}</b>
-            }
-            {{ role.text }}
-          </span>
-        }
-      }
-    </p>
-  </div>
-
-  <div class="colors">
-    @for (group of colorGroups(); track group.label) {
-      <div role="group" [attr.aria-label]="group.label">
-        @if (group.altered) {
-          <span>Alterados</span>
-        }
-        @for (color of group.colors; track color) {
-          <button
-            type="button"
-            [attr.aria-pressed]="store.selectedColor() === color"
-            (click)="store.setColor(color)"
-          >
-            {{ colorName(color) }}
-          </button>
-        }
-      </div>
-    }
-    <button type="button" class="sound" (click)="store.toggleSevenths()">
-      {{ store.sevenths() ? 'Volver todo a tríadas' : 'Poner séptima a todo el círculo' }}
+<div class="tabs" role="tablist" aria-label="Secciones" (keydown)="moveTab($event)">
+  @for (tab of tabs; track tab.value) {
+    <button
+      type="button"
+      role="tab"
+      [id]="'tab-' + tab.value"
+      [attr.aria-selected]="ui.tab() === tab.value"
+      [attr.aria-controls]="'section-' + tab.value"
+      [tabindex]="ui.tab() === tab.value ? 0 : -1"
+      (click)="ui.openTab(tab.value)"
+    >
+      {{ tab.label }}
     </button>
-  </div>
-
-  <app-fretboard-view />
-
-  <div class="moves">
-    @if (store.resolvesInPlace()) {
-      <div class="next">
-        <h3 id="resolve-title">Resuelve primero en</h3>
-        <div role="group" aria-labelledby="resolve-title">
-          <button
-            type="button"
-            class="next-chord {{ store.selectedDegree()?.harmonicFunction ?? 'outside' }}"
-            (click)="store.setColor('triad')"
-          >
-            {{ selectedTriad() }}
-          </button>
-        </div>
-      </div>
-    }
-
-    @if (store.nextDegrees().length) {
-      <div class="next">
-        <h3 id="next-title">Suele ir a</h3>
-        <div role="group" aria-labelledby="next-title">
-          @for (degree of store.nextDegrees(); track degree.degree) {
-            <button
-              type="button"
-              class="next-chord {{ degree.harmonicFunction }}"
-              [class.strong]="degree.nodeId === store.strongTarget()"
-              (click)="store.select(degree.nodeId)"
-            >
-              {{ store.labels().get(degree.nodeId) }}
-            </button>
-          }
-        </div>
-      </div>
-    }
-
-    @if (leaps().length) {
-      <div class="next">
-        <h3 id="leaps-title">
-          {{ store.selectedDegree() ? 'Puede saltar fuera a' : 'Puede ir a' }}
-        </h3>
-        <div role="group" aria-labelledby="leaps-title">
-          @for (leap of leaps(); track leap.target) {
-            <button
-              type="button"
-              class="next-chord leap {{ leap.paint }}"
-              [class.strong]="leap.target === store.strongTarget()"
-              (click)="store.select(leap.target)"
-            >
-              {{ leap.label }}
-              @if (leap.numeral) {
-                <small>{{ leap.numeral }}</small>
-              }
-            </button>
-          }
-        </div>
-      </div>
-    }
-
-    @for (role of roles(); track $index) {
-      @if (role.newKey; as newKey) {
-        <button type="button" class="make-tonic" (click)="store.modulate(newKey)">
-          Pasar a {{ role.newKeyName }}
-        </button>
-      }
-    }
-
-    @if (canBecomeTonic()) {
-      <button type="button" class="make-tonic" (click)="store.setTonic(store.selectedId())">
-        Usar {{ selectedTriad() }} como tónica
-      </button>
-    }
-  </div>
-</section>
-
-<dl class="legend">
-  @for (fn of functions; track fn) {
-    <div>
-      <dt><span class="swatch {{ fn }}"></span>{{ functionNames[fn] }}</dt>
-      <dd>{{ functionHints[fn] }}</dd>
-    </div>
   }
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /></svg>esfera
-    </dt>
-    <dd>mayor</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" /></svg
-      >cubo
-    </dt>
-    <dd>menor</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 19 18H1Z" /></svg>pirámide
-    </dt>
-    <dd>disminuido</dd>
-  </div>
-  <div>
-    <dt><span class="swatch outside"></span>plomo</dt>
-    <dd>fuera de la tonalidad</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 8h11V3l9 7-9 7v-5H0Z" /></svg>continua
-    </dt>
-    <dd>sigue en la tonalidad</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M0 8h4v4H0ZM7 8h4V3l9 7-9 7v-5H7Z" /></svg
-      >a trazos
-    </dt>
-    <dd>sale o vuelve</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 6h9V1l11 9-11 9v-5H0Z" /></svg>gruesa
-    </dt>
-    <dd>resolución fuerte</dd>
-  </div>
-  <div>
-    <dt>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" opacity="0.4" />
-        <circle cx="15" cy="15" r="4" /></svg
-      >satélite
-    </dt>
-    <dd>nota añadida</dd>
-  </div>
-</dl>
+</div>
+
+<section
+  class="section"
+  role="tabpanel"
+  [id]="'section-' + ui.tab()"
+  [attr.aria-labelledby]="'tab-' + ui.tab()"
+>
+  @switch (ui.tab()) {
+    @case ('chord') {
+      <app-chord-tab />
+    }
+    @case ('improvise') {
+      <app-chord-head aria-live="polite" />
+      <app-fretboard-view mode="notes" />
+    }
+  }
+</section>
 
 <div class="settings">
   <div class="switch" role="group" aria-label="Nombres de las notas">
@@ -238,11 +93,22 @@
   </div>
   <button
     type="button"
-    class="sound"
+    class="link"
     role="switch"
     [attr.aria-checked]="store.sound()"
     (click)="store.toggleSound()"
   >
     {{ store.sound() ? 'Con sonido' : 'Sin sonido' }}
   </button>
+  <button
+    type="button"
+    class="link"
+    role="switch"
+    [attr.aria-checked]="neck.leftHanded()"
+    (click)="neck.toggleLeftHanded()"
+  >
+    {{ neck.leftHanded() ? 'Zurdo' : 'Diestro' }}
+  </button>
 </div>
+
+<app-legend />

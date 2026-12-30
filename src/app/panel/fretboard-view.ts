@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Voicing, findVoicings, voicingKey } from '../core/guitar/voicings';
 import { ChordDiagram } from './chord-diagram';
 import { LAST_ZONE_START, STANDARD_TUNING, ZONE_SIZE, locateNotes } from '../core/guitar/fretboard';
-import { FretboardStore, NeckView } from '../core/guitar/fretboard.store';
+import { FretboardStore } from '../core/guitar/fretboard.store';
 import { KeyMode } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
-import { NamedScale, chordScale } from '../core/theory/chord-scale';
+import { NamedScale, NoteSet, chordScale } from '../core/theory/chord-scale';
 import { parseNodeId } from '../core/theory/harmony';
 import { FifthsPitch, pitchClass, pitchName } from '../core/theory/pitch';
 
@@ -35,12 +35,17 @@ export class FretboardView {
   private readonly harmony = inject(HarmonyStore);
   protected readonly store = inject(FretboardStore);
 
-  protected readonly views: readonly { value: NeckView; label: string }[] = [
-    { value: 'voicing', label: 'Acorde' },
+  /** `voicing`: formas del acorde. `notes`: qué tocar encima. */
+  readonly mode = input.required<'voicing' | 'notes'>();
+
+  protected readonly noteSets: readonly { value: NoteSet; label: string }[] = [
     { value: 'arpeggio', label: 'Arpegio' },
     { value: 'pentatonic', label: 'Pentatónica' },
     { value: 'scale', label: 'Escala' },
   ];
+  protected readonly showsScale = computed(
+    () => this.mode() === 'notes' && this.store.noteSet() !== 'arpeggio',
+  );
   protected readonly lastZoneStart = LAST_ZONE_START;
 
   protected readonly paint = computed(
@@ -48,11 +53,10 @@ export class FretboardView {
   );
 
   private readonly result = computed(() => {
-    const view = this.store.view();
     return chordScale(
       parseNodeId(this.harmony.selectedId()),
       this.harmony.key(),
-      view === 'voicing' ? 'arpeggio' : view,
+      this.mode() === 'voicing' ? 'arpeggio' : this.store.noteSet(),
       this.harmony.selectedShape(),
     );
   });
@@ -107,7 +111,7 @@ export class FretboardView {
   /** Resumen en palabras: sirve de leyenda y a quien no ve el dibujo. */
   protected readonly summary = computed(() => {
     const { tonic, mode, notes, named } = this.result();
-    if (this.store.view() === 'voicing') return this.voicingSummary(this.voicing());
+    if (this.mode() === 'voicing') return this.voicingSummary(this.voicing());
     const list = (pitches: FifthsPitch[]) => pitches.map((pitch) => this.name(pitch)).join(' ');
     return {
       title: named ? `Escala ${SCALE_NAMES[named.scale].name}` : this.title(tonic, mode),
@@ -147,7 +151,7 @@ export class FretboardView {
 
   /** Trastes a la vista: con una forma elegida, los que ella ocupa. */
   protected readonly span = computed(() => {
-    if (this.store.view() !== 'voicing' || this.store.wholeNeck()) {
+    if (this.mode() !== 'voicing' || this.store.wholeNeck()) {
       return { first: this.store.firstFret(), last: this.store.lastFret() };
     }
     const first = this.voicing().position;
@@ -156,7 +160,7 @@ export class FretboardView {
 
   protected readonly board = computed(() => {
     const { first, last } = this.span();
-    const voicing = this.store.view() === 'voicing' ? this.voicing() : null;
+    const voicing = this.mode() === 'voicing' ? this.voicing() : null;
     const count = last - first + 1;
     const mirrored = this.store.leftHanded();
     const width = MARGIN + count * FRET_WIDTH;
@@ -207,8 +211,7 @@ export class FretboardView {
 
   private title(tonic: FifthsPitch, mode: KeyMode): string {
     const id = this.harmony.selectedId();
-    switch (this.store.view()) {
-      case 'voicing':
+    switch (this.store.noteSet()) {
       case 'arpeggio':
         return `Arpegio de ${this.harmony.labels().get(id)}`;
       case 'pentatonic':

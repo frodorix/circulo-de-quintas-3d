@@ -4,20 +4,17 @@ import { Voicing, voicingKey } from './voicings';
 import { LAST_FRET, LAST_ZONE_START, ZONE_SIZE } from './fretboard';
 
 const STORAGE_KEY = 'circulo-de-quintas:guitarra';
-/** Notas sueltas para improvisar, o formas concretas del acorde. */
-export type NeckView = NoteSet | 'voicing';
-
-const VIEWS: readonly NeckView[] = ['voicing', 'arpeggio', 'pentatonic', 'scale'];
+const NOTE_SETS: readonly NoteSet[] = ['arpeggio', 'pentatonic', 'scale'];
 
 interface Settings {
-  readonly view: NeckView;
+  readonly noteSet: NoteSet;
   readonly zoneStart: number;
   readonly wholeNeck: boolean;
   readonly leftHanded: boolean;
 }
 
 const DEFAULTS: Settings = {
-  view: 'scale',
+  noteSet: 'scale',
   zoneStart: 7,
   wholeNeck: false,
   leftHanded: false,
@@ -32,7 +29,7 @@ export class FretboardStore {
   /** Última forma elegida: al cambiar de acorde se busca la más cercana. */
   readonly picked = this._picked.asReadonly();
 
-  readonly view = computed(() => this.settings().view);
+  readonly noteSet = computed(() => this.settings().noteSet);
   readonly wholeNeck = computed(() => this.settings().wholeNeck);
   readonly leftHanded = computed(() => this.settings().leftHanded);
   readonly firstFret = computed(() => (this.wholeNeck() ? 0 : this.settings().zoneStart));
@@ -40,8 +37,8 @@ export class FretboardStore {
     this.wholeNeck() ? LAST_FRET : this.settings().zoneStart + ZONE_SIZE - 1,
   );
 
-  setView(view: NeckView): void {
-    this.change({ view });
+  setNoteSet(noteSet: NoteSet): void {
+    this.change({ noteSet });
   }
 
   pickVoicing(voicing: Voicing): void {
@@ -77,7 +74,7 @@ function readSettings(): Settings {
     const { zoneStart } = raw ?? {};
     const validZone = Number.isInteger(zoneStart) && zoneStart >= 0 && zoneStart <= LAST_ZONE_START;
     return {
-      view: VIEWS.includes(raw?.view) ? raw.view : DEFAULTS.view,
+      noteSet: NOTE_SETS.includes(raw?.noteSet) ? raw.noteSet : DEFAULTS.noteSet,
       zoneStart: validZone ? zoneStart : DEFAULTS.zoneStart,
       wholeNeck: raw?.wholeNeck === true,
       leftHanded: raw?.leftHanded === true,

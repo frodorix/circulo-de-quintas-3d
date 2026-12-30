@@ -35,6 +35,33 @@ describe('App', () => {
   });
 });
 
+describe('Pestañas', () => {
+  it('se recorren con el teclado y recuerdan la última', async () => {
+    localStorage.clear();
+    const create = async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [App],
+        deferBlockBehavior: DeferBlockBehavior.Manual,
+      });
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      return { fixture, element: fixture.nativeElement as HTMLElement };
+    };
+    const selected = (element: HTMLElement) =>
+      element.querySelector('[role=tab][aria-selected=true]')?.textContent?.trim();
+
+    const { fixture, element } = await create();
+    expect(selected(element)).toBe('Acorde');
+    element
+      .querySelector('[role=tablist]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await fixture.whenStable();
+    expect(selected(element)).toBe('Improvisar');
+    expect(selected((await create()).element)).toBe('Improvisar');
+  });
+});
+
 describe('Diapasón', () => {
   it('muestra el arpegio de Em sin mover la zona y marca lo que cambia con D', async () => {
     localStorage.clear();
@@ -51,10 +78,13 @@ describe('Diapasón', () => {
         .click();
       await fixture.whenStable();
     };
+    await click('[role=tab]', 'Improvisar');
     await click('.degree', 'Em');
     await click('.sets button', 'Arpegio');
     expect(element.querySelectorAll('g.note')).toHaveLength(7);
+    await click('[role=tab]', 'Acorde');
     await click('.leap', 'D');
+    await click('[role=tab]', 'Improvisar');
     await click('.sets button', 'Escala');
     expect(element.querySelector('.summary')?.textContent).toContain('F pasa a F♯');
     expect(element.querySelector('.position span')?.textContent).toBe('Trastes 7 a 11');
@@ -76,7 +106,6 @@ describe('Formas del acorde', () => {
       await fixture.whenStable();
     };
     const summary = () => element.querySelector('.summary')?.textContent;
-    await press(element.querySelector<HTMLButtonElement>('.sets button')!);
     expect(summary()).toContain('x 3 2 0 1 0');
     await press(element.querySelector<HTMLButtonElement>('.shapes [aria-label*="8-10-10-9-8-8"]')!);
     await press(element.querySelectorAll<HTMLButtonElement>('.degree')[3]);

@@ -1,13 +1,17 @@
 .layout {
   display: grid;
-  grid-template: minmax(300px, 54dvh) auto / 1fr;
+  grid-template: clamp(230px, 38dvh, 460px) auto / 1fr;
   min-height: 100dvh;
 }
 
 .stage {
-  position: relative;
+  /* El grafo queda a la vista mientras se recorre el panel. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
   min-width: 0;
   overflow: hidden;
+  background: var(--paper);
 }
 
 app-graph-canvas {

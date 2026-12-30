@@ -51,17 +51,17 @@ describe('FretboardStore', () => {
     store.moveZone(99);
     expect(store.lastFret()).toBe(15);
     store.toggleLeftHanded();
-    store.setView('arpeggio');
+    store.setNoteSet('arpeggio');
     const restored = create();
     expect(restored.lastFret()).toBe(15);
     expect(restored.leftHanded()).toBe(true);
-    expect(restored.view()).toBe('arpeggio');
+    expect(restored.noteSet()).toBe('arpeggio');
   });
 
   it('descarta ajustes guardados inválidos', () => {
-    localStorage.setItem('circulo-de-quintas:guitarra', '{"zoneStart":40,"view":"x"}');
+    localStorage.setItem('circulo-de-quintas:guitarra', '{"zoneStart":40,"noteSet":"x"}');
     const store = create();
     expect(store.firstFret()).toBe(7);
-    expect(store.view()).toBe('scale');
+    expect(store.noteSet()).toBe('scale');
   });
 });
