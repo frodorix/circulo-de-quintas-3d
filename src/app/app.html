@@ -8,7 +8,7 @@
         #canvas
         [graph]="store.graph()"
         [state]="store.sceneState()"
-        (selectNode)="store.select($event)"
+        (selectNode)="progression.pick($event)"
       />
       <button type="button" class="reset" (click)="canvas.resetView()">Centrar vista</button>
     } @placeholder {

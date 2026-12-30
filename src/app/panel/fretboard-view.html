@@ -13,25 +13,33 @@
 }
 
 @let info = summary();
-<p class="summary">
-  <strong>{{ info.title }}</strong><br />
-  {{ info.notes }}
-  @if (info.hint) {
-    <br />{{ info.hint }}
-  }
-  @if (info.omitted) {
-    <br />Omite: {{ info.omitted }}
-  }
-  @if (info.outside) {
-    <br />Fuera de la tonalidad: {{ info.outside }}
-  }
-  @if (info.changes) {
-    <br />Cambia: {{ info.changes }}
-  }
-  @if (info.caution) {
-    <br />De paso, sin sostener: {{ info.caution }}
-  }
-</p>
+<ng-template #words>
+  <p class="summary">
+    <strong>{{ info.title }}</strong><br />
+    {{ info.notes }}
+    @if (info.hint) {
+      <br />{{ info.hint }}
+    }
+    @if (info.omitted) {
+      <br />Omite: {{ info.omitted }}
+    }
+    @if (info.outside) {
+      <br />Fuera de la tonalidad: {{ info.outside }}
+    }
+    @if (info.changes) {
+      <br />Cambia: {{ info.changes }}
+    }
+    @if (info.caution) {
+      <br />De paso, sin sostener: {{ info.caution }}
+    }
+  </p>
+</ng-template>
+
+@if (mode() === 'voicing') {
+  <ng-container [ngTemplateOutlet]="words" />
+} @else if (progression.next()) {
+  <p class="lead-text">{{ leadText() }}</p>
+}
 
 @let view = board();
 <div
@@ -100,6 +108,18 @@
         }
       </g>
     }
+    @for (mark of leadMarks(); track mark.id) {
+      <g
+        class="lead {{ mark.paint }}"
+        [class.stays]="mark.stays"
+        [attr.transform]="'translate(' + mark.x + ' ' + mark.y + ')'"
+      >
+        <circle [attr.r]="mark.covered ? 21 : 15" [class.ghost]="!mark.covered" />
+        @if (!mark.covered) {
+          <text y="5" [class.long]="mark.name.length > 2">{{ mark.name }}</text>
+        }
+      </g>
+    }
   </svg>
 </div>
 
@@ -149,6 +169,10 @@
   </button>
 </div>
 
+@if (mode() === 'notes') {
+  <ng-container [ngTemplateOutlet]="words" />
+}
+
 <ul class="key {{ paint() }}">
   <li>
     <svg viewBox="0 0 20 20" class="note root"><rect x="2" y="2" width="16" height="16" /></svg
@@ -177,6 +201,16 @@
   @if (info.changes) {
     <li>
       <svg viewBox="0 0 20 20"><path class="changed" d="M4 4h13v13Z" /></svg>nota que cambia
+    </li>
+  }
+  @if (lead()) {
+    <li>
+      <svg viewBox="0 0 20 20" class="lead stays"><circle cx="10" cy="10" r="8" /></svg>se queda
+    </li>
+    <li>
+      <svg viewBox="0 0 20 20" class="lead {{ progression.next()?.paint }}">
+        <circle cx="10" cy="10" r="8" /></svg
+      >llega con el siguiente
     </li>
   }
 </ul>

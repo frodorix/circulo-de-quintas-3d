@@ -1,0 +1,138 @@
+<div class="templates" role="group" aria-labelledby="templates-title">
+  <h3 id="templates-title">Empieza con una plantilla</h3>
+  @for (template of templates(); track template.name) {
+    <button type="button" class="outlined" (click)="store.loadTemplate(template)">
+      {{ template.name }}
+    </button>
+  }
+</div>
+
+@if (store.steps().length) {
+  <ol class="steps" aria-label="Acordes de la progresión">
+    @for (step of store.views(); track $index) {
+      <li>
+        <button
+          type="button"
+          class="step {{ step.paint }}"
+          [attr.aria-current]="store.active() === $index ? 'step' : null"
+          [attr.aria-label]="step.label + ', ' + step.beats + ' tiempos'"
+          (click)="player.goTo($index)"
+        >
+          <span class="label">{{ step.label }}</span>
+          <span class="numeral">{{ step.numeral }}</span>
+          <span class="ticks">
+            @for (tick of ticks(step.beats); track tick) {
+              <i></i>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="empty">
+    Toca acordes en el grafo o en los grados de arriba, en el orden en que los quieras. También
+    puedes elegir una plantilla.
+  </p>
+}
+
+@if (selected(); as step) {
+  <div class="editor" role="group" [attr.aria-label]="'Cambiar ' + step.label">
+    <div class="row">
+      <span id="beats-title">Tiempos</span>
+      <div class="switch" role="group" aria-labelledby="beats-title">
+        @for (beats of beatOptions; track beats) {
+          <button
+            type="button"
+            [attr.aria-pressed]="step.beats === beats"
+            (click)="store.setBeats(step.index, beats)"
+          >
+            {{ beats }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="row">
+      <label for="step-color">Tipo</label>
+      <select id="step-color" class="outlined" (change)="changeColor(step.index, $event)">
+        @for (color of harmony.colorOptions(); track color) {
+          <option [value]="color" [selected]="color === step.color">{{ colorName(color) }}</option>
+        }
+      </select>
+    </div>
+    <div class="row">
+      <button
+        type="button"
+        class="outlined"
+        [disabled]="step.index === 0"
+        (click)="store.move(step.index, -1)"
+      >
+        Antes
+      </button>
+      <button
+        type="button"
+        class="outlined"
+        [disabled]="step.index === store.steps().length - 1"
+        (click)="store.move(step.index, 1)"
+      >
+        Después
+      </button>
+      <button type="button" class="outlined" (click)="store.remove(step.index)">
+        Quitar {{ step.label }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (store.steps().length) {
+  <button
+    type="button"
+    class="link"
+    role="switch"
+    [attr.aria-checked]="store.adding()"
+    (click)="store.toggleAdding()"
+  >
+    {{ store.adding() ? 'Dejar de añadir al tocar' : 'Añadir más acordes al tocarlos' }}
+  </button>
+}
+@if (store.full()) {
+  <p class="empty">Llegaste al máximo de {{ maxSteps }} acordes.</p>
+}
+
+<div class="tempo">
+  <label for="tempo">Tempo: {{ store.tempo() }} bpm</label>
+  <input
+    id="tempo"
+    type="range"
+    step="1"
+    [min]="minTempo"
+    [max]="maxTempo"
+    [value]="store.tempo()"
+    (input)="changeTempo($event)"
+  />
+</div>
+
+<div class="options">
+  <label>
+    <input type="checkbox" [checked]="store.metronome()" (change)="store.toggleMetronome()" />
+    Metrónomo
+  </label>
+  <label>
+    <input type="checkbox" [checked]="store.countIn()" (change)="store.toggleCountIn()" />
+    Contar 4 antes de empezar
+  </label>
+</div>
+
+<div class="actions">
+  @if (store.steps().length) {
+    <button type="button" class="outlined" (click)="share()">Compartir</button>
+    <button type="button" class="link" (click)="store.clear()">Vaciar</button>
+  }
+  @if (store.canUndo()) {
+    <button type="button" class="link" (click)="store.undo()">Deshacer</button>
+  }
+</div>
+<p class="message" role="status">{{ message() }}</p>
+@if (manualLink()) {
+  <input class="manual" readonly aria-label="Enlace" [value]="manualLink()" />
+}

@@ -67,8 +67,34 @@ function optionalIntervals(intervals: readonly number[]): Set<number> {
   return optional;
 }
 
+/** La última forma elegida a mano. */
+export interface PickedVoicing {
+  readonly key: string;
+  readonly position: number;
+}
+
+/** La misma forma si el acorde la tiene; si no, la que menos mueve la mano. */
+export function nearestVoicing({ root, inversions }: VoicingSet, picked: PickedVoicing): Voicing {
+  const same = [...root, ...inversions].find((voicing) => voicingKey(voicing) === picked.key);
+  const distance = (voicing: Voicing) => Math.abs(voicing.position - picked.position);
+  return same ?? [...root].sort((a, b) => distance(a) - distance(b))[0];
+}
+
+const cache = new Map<string, VoicingSet>();
+
 /** Busca las formas más cómodas de un acorde dado por sus intervalos en quintas. */
 export function findVoicings(root: FifthsPitch, intervals: readonly number[]): VoicingSet {
+  // Solo importa el sonido: C♯ y D♭ comparten formas.
+  const id = `${pitchClass(root)}:${intervals.join()}`;
+  let voicings = cache.get(id);
+  if (!voicings) {
+    voicings = searchVoicings(root, intervals);
+    cache.set(id, voicings);
+  }
+  return voicings;
+}
+
+function searchVoicings(root: FifthsPitch, intervals: readonly number[]): VoicingSet {
   const intervalOf = new Map(intervals.map((step) => [pitchClass(root + step), step]));
   const optional = optionalIntervals(intervals);
   const found = new Map<string, Candidate>();

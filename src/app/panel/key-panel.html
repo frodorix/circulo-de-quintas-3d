@@ -31,7 +31,7 @@
       type="button"
       class="degree {{ degree.harmonicFunction }}"
       [attr.aria-pressed]="degree.nodeId === store.selectedId()"
-      (click)="store.select(degree.nodeId)"
+      (click)="progression.pick(degree.nodeId)"
     >
       <span class="numeral">{{ degree.numeral }}</span>
       @let name = store.names().get(degree.nodeId);
@@ -76,6 +76,9 @@
       <app-chord-head aria-live="polite" />
       <app-fretboard-view mode="notes" />
     }
+    @case ('progression') {
+      <app-progression-tab />
+    }
   }
 </section>
 
@@ -112,3 +115,7 @@
 </div>
 
 <app-legend />
+
+@if (progression.steps().length) {
+  <app-transport-bar />
+}

@@ -2,16 +2,19 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular
 import { NoteNaming } from '../core/graph/graph.model';
 import { FretboardStore } from '../core/guitar/fretboard.store';
 import { HarmonyStore } from '../core/harmony.store';
+import { ProgressionStore } from '../core/progression/progression.store';
 import { PanelTab, UiStore } from '../core/ui.store';
 import { ChordHead } from './chord-head';
 import { ChordTab } from './chord-tab';
 import { FretboardView } from './fretboard-view';
 import { Legend } from './legend';
+import { ProgressionTab } from './progression-tab';
+import { TransportBar } from './transport-bar';
 
 /** Controles y lectura de la tonalidad. Es también la vía accesible al grafo. */
 @Component({
   selector: 'app-key-panel',
-  imports: [ChordHead, ChordTab, FretboardView, Legend],
+  imports: [ChordHead, ChordTab, FretboardView, Legend, ProgressionTab, TransportBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './key-panel.html',
   styleUrl: './key-panel.scss',
@@ -19,12 +22,14 @@ import { Legend } from './legend';
 export class KeyPanel {
   protected readonly store = inject(HarmonyStore);
   protected readonly neck = inject(FretboardStore);
+  protected readonly progression = inject(ProgressionStore);
   protected readonly ui = inject(UiStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly tabs: readonly { value: PanelTab; label: string }[] = [
     { value: 'chord', label: 'Acorde' },
     { value: 'improvise', label: 'Improvisar' },
+    { value: 'progression', label: 'Progresión' },
   ];
   protected readonly namings: readonly { value: NoteNaming; label: string }[] = [
     { value: 'letters', label: 'C D E' },

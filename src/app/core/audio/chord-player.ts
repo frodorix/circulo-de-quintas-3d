@@ -1,111 +1,76 @@
 import { Injectable } from '@angular/core';
+import { GuitarSynth, StrumOptions } from './guitar-synth';
 
 const C3 = 48;
-const ATTACK = 0.01;
-const DECAY = 1.6;
-const SILENCE = 0.0001;
-const NOTE_GAIN = 0.09;
-/** Segundos entre cuerdas de un rasgueo. */
-const STRUM_GAP = 0.028;
-
-interface PlayingChord {
-  readonly output: GainNode;
-  readonly oscillators: readonly OscillatorNode[];
-}
+/** Espera máxima a que el navegador permita el audio. */
+const UNLOCK_TIMEOUT = 800;
 
 /** Toca acordes con Web Audio. Sin AudioContext (pruebas, SSR) no hace nada. */
 @Injectable({ providedIn: 'root' })
 export class ChordPlayer {
   private context?: AudioContext;
-  private destination?: AudioNode;
-  private current?: PlayingChord;
+  private synth?: GuitarSynth;
+
+  /** Hora del reloj de audio, o la del navegador si no hay audio en marcha. */
+  now(): number {
+    return this.context?.state === 'running' ? this.context.currentTime : performance.now() / 1000;
+  }
+
+  /** Lo que tarda en oírse lo que suena ahora; por Bluetooth se nota. */
+  latency(): number {
+    return this.context?.state === 'running' ? (this.context.outputLatency ?? 0) : 0;
+  }
 
   /** @param pitchClasses semitonos 0-11, con la fundamental primero. */
   play(pitchClasses: number[]): void {
-    if (pitchClasses.length > 0) this.sound(voicing(pitchClasses), 0);
+    if (pitchClasses.length > 0) this.strum(voicing(pitchClasses));
   }
 
-  /** Toca notas MIDI exactas de grave a aguda, como un rasgueo. */
+  /** Rasguea ya notas MIDI exactas, de grave a aguda. */
   strum(midi: readonly number[]): void {
-    this.sound(midi, STRUM_GAP);
+    const context = this.ensureContext();
+    if (!context || midi.length === 0) return;
+    // El navegador lo mantiene suspendido hasta el primer gesto.
+    if (context.state !== 'running') context.resume().catch(() => undefined);
+    this.synth?.strum(midi, context.currentTime);
   }
 
-  private sound(notes: readonly number[], gap: number): void {
+  /** Prepara el audio dentro de un gesto. Después `now` ya es el reloj definitivo. */
+  async unlock(): Promise<void> {
     const context = this.ensureContext();
-    if (!context || !this.destination || notes.length === 0) {
-      return;
-    }
-    if (context.state !== 'running') {
-      // El navegador lo mantiene suspendido hasta el primer gesto.
-      context.resume().catch(() => undefined);
-    }
+    if (!context || context.state === 'running') return;
+    await Promise.race([
+      context.resume().catch(() => undefined),
+      new Promise((done) => setTimeout(done, UNLOCK_TIMEOUT)),
+    ]);
+  }
 
-    const now = context.currentTime;
-    this.release(now);
+  /** Programa un rasgueo en un instante de `now`. */
+  strumAt(midi: readonly number[], time: number, options?: StrumOptions): void {
+    if (this.context?.state === 'running' && midi.length > 0) {
+      this.synth?.strum(midi, time, options);
+    }
+  }
 
-    const output = context.createGain();
-    output.connect(this.destination);
-    // Más notas, cada una más suave: el volumen total no cambia.
-    output.gain.value = Math.sqrt(4 / Math.max(4, notes.length));
-    const oscillators = notes.flatMap((midi, index) =>
-      this.startNote(context, output, midi, now + index * gap),
-    );
-    oscillators[oscillators.length - 1].onended = () => output.disconnect();
-    this.current = { output, oscillators };
+  clickAt(time: number, accent: boolean): void {
+    if (this.context?.state === 'running') this.synth?.click(time, accent);
+  }
+
+  silence(): void {
+    if (this.context) this.synth?.silence(this.context.currentTime);
   }
 
   private ensureContext(): AudioContext | undefined {
     if (!this.context && typeof AudioContext !== 'undefined') {
       try {
         const context = new AudioContext();
-        const filter = context.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 1800;
-        const compressor = context.createDynamicsCompressor();
-        filter.connect(compressor).connect(context.destination);
+        this.synth = new GuitarSynth(context);
         this.context = context;
-        this.destination = filter;
       } catch {
         // Sin dispositivo de audio: la app sigue en silencio.
       }
     }
     return this.context;
-  }
-
-  /** Apaga el acorde anterior con una caída corta para que no haga clic. */
-  private release(now: number): void {
-    if (!this.current) {
-      return;
-    }
-    this.current.output.gain.setTargetAtTime(0, now, 0.03);
-    this.current.oscillators.forEach((oscillator) => oscillator.stop(now + 0.2));
-    this.current = undefined;
-  }
-
-  private startNote(
-    context: AudioContext,
-    output: AudioNode,
-    midi: number,
-    now: number,
-  ): OscillatorNode[] {
-    const envelope = context.createGain();
-    envelope.gain.setValueAtTime(SILENCE, now);
-    envelope.gain.exponentialRampToValueAtTime(NOTE_GAIN, now + ATTACK);
-    envelope.gain.exponentialRampToValueAtTime(SILENCE, now + ATTACK + DECAY);
-    envelope.connect(output);
-
-    const frequency = 440 * 2 ** ((midi - 69) / 12);
-    // Triángulo y seno algo desafinados: un timbre redondo, sin aspereza.
-    return (['triangle', 'sine'] as const).map((type, index) => {
-      const oscillator = context.createOscillator();
-      oscillator.type = type;
-      oscillator.frequency.value = frequency;
-      oscillator.detune.value = index === 0 ? -3 : 3;
-      oscillator.connect(envelope);
-      oscillator.start(now);
-      oscillator.stop(now + ATTACK + DECAY + 0.05);
-      return oscillator;
-    });
   }
 }
 

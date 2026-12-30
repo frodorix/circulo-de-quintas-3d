@@ -67,6 +67,9 @@ export class HarmonyStore {
   /** Colores elegidos a mano en la tonalidad actual. */
   private readonly chosenColors = signal<ReadonlyMap<NodeId, ChordColor>>(new Map());
 
+  /** Con el bucle en marcha, elegir acordes no los hace sonar. */
+  private readonly held = signal(false);
+
   readonly key = this._key.asReadonly();
   readonly naming = this._naming.asReadonly();
   readonly sound = this._sound.asReadonly();
@@ -123,7 +126,12 @@ export class HarmonyStore {
   );
 
   readonly selectedColor = computed(() => this.colors().get(this.selectedId()) ?? 'triad');
-  readonly colorOptions = computed(() => this.choices().get(this.selectedId())?.options ?? []);
+  readonly colorOptions = computed(() => {
+    const options = this.choices().get(this.selectedId())?.options ?? [];
+    const current = this.selectedColor();
+    // Una progresión puede traer un color que aquí no se ofrece, como el I7 del blues.
+    return options.includes(current) ? options : [...options, current];
+  });
   readonly selectedIntervals = computed(() =>
     colorIntervals(parseNodeId(this.selectedId()).quality, this.selectedColor()),
   );
@@ -220,9 +228,21 @@ export class HarmonyStore {
 
   select(id: NodeId): void {
     this._selectedId.set(id);
-    if (this.sound()) {
+    if (this.sound() && !this.held()) {
       this.player.play(this.selectedPitches().map(pitchClass));
     }
+  }
+
+  /** Muestra un acorde con cualquier color, sin tocarlo. */
+  show(id: NodeId, color: ChordColor): void {
+    if (this.colors().get(id) !== color) {
+      this.chosenColors.update((colors) => new Map(colors).set(id, color));
+    }
+    this._selectedId.set(id);
+  }
+
+  setHeld(held: boolean): void {
+    this.held.set(held);
   }
 
   /** Cambia el color del acorde elegido y lo toca. */
@@ -235,7 +255,7 @@ export class HarmonyStore {
 
   /** Rasguea una forma concreta de guitarra, si el sonido está activo. */
   strum(midi: readonly number[]): void {
-    if (this.sound()) this.player.strum(midi);
+    if (this.sound() && !this.held()) this.player.strum(midi);
   }
 
   toggleSevenths(): void {
@@ -282,10 +302,16 @@ export class HarmonyStore {
     return this.selectedIntervals().map((interval) => root + interval);
   }
 
-  private changeKey(key: MusicalKey): void {
+  /** Pone una tonalidad sin tocar nada. */
+  showKey(key: MusicalKey): void {
     this._key.set(key);
     this.chosenColors.set(new Map());
+    this._selectedId.set(keyTonicId(key));
     this.persist();
+  }
+
+  private changeKey(key: MusicalKey): void {
+    this.showKey(key);
     this.select(keyTonicId(key));
   }
 

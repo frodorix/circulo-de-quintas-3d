@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Voicing, findVoicings, voicingKey } from '../core/guitar/voicings';
+import { NgTemplateOutlet } from '@angular/common';
+import { Voicing, findVoicings, nearestVoicing, voicingKey } from '../core/guitar/voicings';
 import { ChordDiagram } from './chord-diagram';
 import { LAST_ZONE_START, STANDARD_TUNING, ZONE_SIZE, locateNotes } from '../core/guitar/fretboard';
 import { FretboardStore } from '../core/guitar/fretboard.store';
 import { KeyMode } from '../core/graph/graph.model';
 import { HarmonyStore } from '../core/harmony.store';
+import { ProgressionPlayer } from '../core/progression/progression-player';
+import { ProgressionStore } from '../core/progression/progression.store';
+import { colorIntervals } from '../core/theory/chord-color';
+import { compareChords } from '../core/theory/voice-leading';
 import { NamedScale, NoteSet, chordScale } from '../core/theory/chord-scale';
-import { parseNodeId } from '../core/theory/harmony';
+import { chordRoot, parseNodeId } from '../core/theory/harmony';
 import { FifthsPitch, pitchClass, pitchName } from '../core/theory/pitch';
 
 const FRET_WIDTH = 64;
@@ -26,7 +31,7 @@ const SCALE_NAMES: Record<NamedScale, { name: string; parent: string }> = {
 /** Qué tocar en la guitarra sobre el acorde elegido. */
 @Component({
   selector: 'app-fretboard-view',
-  imports: [ChordDiagram],
+  imports: [ChordDiagram, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fretboard-view.html',
   styleUrl: './fretboard-view.scss',
@@ -34,6 +39,8 @@ const SCALE_NAMES: Record<NamedScale, { name: string; parent: string }> = {
 export class FretboardView {
   private readonly harmony = inject(HarmonyStore);
   protected readonly store = inject(FretboardStore);
+  protected readonly progression = inject(ProgressionStore);
+  private readonly player = inject(ProgressionPlayer);
 
   /** `voicing`: formas del acorde. `notes`: qué tocar encima. */
   readonly mode = input.required<'voicing' | 'notes'>();
@@ -66,13 +73,7 @@ export class FretboardView {
   );
 
   /** La forma elegida o, tras cambiar de acorde, la que queda más cerca de la mano. */
-  private readonly voicing = computed(() => {
-    const { root, inversions } = this.voicings();
-    const { key, position } = this.store.picked();
-    const same = [...root, ...inversions].find((option) => voicingKey(option) === key);
-    const distance = (option: Voicing) => Math.abs(option.position - position);
-    return same ?? [...root].sort((a, b) => distance(a) - distance(b))[0];
-  });
+  private readonly voicing = computed(() => nearestVoicing(this.voicings(), this.store.picked()));
 
   protected readonly shapeGroups = computed(() => {
     const { root, inversions } = this.voicings();
@@ -207,6 +208,67 @@ export class FretboardView {
           changed: note.replaces !== null,
         })),
     };
+  });
+
+  /** Cambio hacia el siguiente acorde de la progresión, si se está siguiendo una. */
+  protected readonly lead = computed(() => {
+    const active = this.progression.active();
+    const next = this.progression.next();
+    if (this.mode() !== 'notes' || active === null || !next) return null;
+    const current = this.progression.views()[active];
+    if (current.nodeId !== this.harmony.selectedId()) return null;
+    const node = parseNodeId(next.nodeId);
+    const root = chordRoot(node, this.harmony.key());
+    const target = colorIntervals(node.quality, next.color).map((step) => root + step);
+    const source = this.harmony.selectedIntervals().map((s) => this.harmony.selectedRoot() + s);
+    return { next, change: compareChords(source, target) };
+  });
+
+  protected readonly leadText = computed(() => {
+    const lead = this.lead();
+    if (!lead) return '';
+    const { stay, moves } = lead.change;
+    const parts = moves.map(({ from, to, semitones }) =>
+      from === null
+        ? `entra ${this.name(to)}`
+        : `${this.name(from)} ${semitones < 0 ? 'baja' : 'sube'} a ${this.name(to)}`,
+    );
+    if (stay.length > 0) {
+      const names = stay.map((pitch) => this.name(pitch)).join(' ');
+      parts.unshift(`${stay.length === 1 ? 'se queda' : 'se quedan'} ${names}`);
+    }
+    return `Luego ${lead.next.label}: ${parts.join(', ')}`;
+  });
+
+  /** En marcha se adelantan en el último tiempo; en pausa quedan fijas para estudiarlas. */
+  protected readonly leadMarks = computed(() => {
+    const lead = this.lead();
+    if (!lead || (this.player.playing() && !this.player.lastBeat())) return [];
+    const { stay, moves } = lead.change;
+    const { first, last } = this.span();
+    const { notes, frets } = this.board();
+    const covered = new Set(notes.map((note) => `${note.string}-${note.fret}`));
+    const marks = (pitches: readonly FifthsPitch[], stays: boolean) =>
+      locateNotes(
+        pitches.map((pitch) => ({ pitch, role: 'chord', caution: false, replaces: null }) as const),
+        first,
+        last,
+      ).map(({ string, fret, pitch }) => ({
+        id: `${string}-${fret}`,
+        x: frets[fret - first].x,
+        y: TOP + string * STRING_GAP,
+        name: this.name(pitch),
+        covered: covered.has(`${string}-${fret}`),
+        paint: stays ? '' : lead.next.paint,
+        stays,
+      }));
+    return [
+      ...marks(stay, true),
+      ...marks(
+        moves.map(({ to }) => to),
+        false,
+      ),
+    ];
   });
 
   private title(tonic: FifthsPitch, mode: KeyMode): string {

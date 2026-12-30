@@ -42,6 +42,13 @@ const TRIADS: Record<ChordQuality, readonly number[]> = {
   diminished: [0, -3, -6],
 };
 
+/** Todos los colores que admite cada calidad, encajen o no en la tonalidad. */
+export const COLORS_BY_QUALITY: Record<ChordQuality, readonly ChordColor[]> = {
+  major: ['triad', 'maj7', '6', 'add9', 'maj9', '7', '9', '13', ...ALTERED, 'sus2', 'sus4'],
+  minor: ['triad', 'm7', 'm6', 'm9', 'sus2', 'sus4'],
+  diminished: ['triad', 'm7♭5', '°7'],
+};
+
 const TRIAD_SUFFIX: Record<ChordQuality, string> = { major: '', minor: 'm', diminished: '°' };
 
 export function colorIntervals(quality: ChordQuality, color: ChordColor): readonly number[] {

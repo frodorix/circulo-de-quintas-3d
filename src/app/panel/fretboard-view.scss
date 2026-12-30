@@ -216,3 +216,48 @@ text {
     }
   }
 }
+
+/* Alto fijo: el mástil no debe saltar mientras cambia el acorde. */
+.lead-text {
+  min-height: 2.9em;
+  margin: 0;
+}
+
+.lead {
+  pointer-events: none;
+
+  circle {
+    fill: none;
+    stroke: var(--fill, var(--ink));
+    stroke-width: 4;
+    stroke-dasharray: 6 4;
+  }
+
+  .ghost {
+    fill: var(--panel);
+    stroke-width: 3;
+  }
+
+  text {
+    font-weight: 600;
+  }
+
+  .long {
+    font-size: 11.5px;
+  }
+
+  &.stays circle {
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-dasharray: none;
+  }
+}
+
+.key .lead circle {
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.key .lead.stays circle {
+  stroke-dasharray: none;
+}
